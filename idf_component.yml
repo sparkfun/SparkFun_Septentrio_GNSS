@@ -1,0 +1,36 @@
+version: "1.0.0"
+description: "SparkFun Septentrio GNSS: UART driver for Septentrio mosaic GNSS modules (SBF, NMEA, RTCM)"
+url: "https://github.com/sparkfun/SparkFun_Septentrio_GNSS"
+repository: "https://github.com/sparkfun/SparkFun_Septentrio_GNSS.git"
+issues: "https://github.com/sparkfun/SparkFun_Septentrio_GNSS/issues"
+license: "MIT"
+maintainers:
+  - "SparkFun Electronics <techsupport@sparkfun.com>"
+tags:
+  - gnss
+  - gps
+  - septentrio
+  - mosaic
+  - sbf
+  - nmea
+  - rtcm
+  - rtk
+  - sparkfun
+dependencies:
+  # The split esp_driver_* components need ESP-IDF v5.3 or later
+  idf: ">=5.3"
+files:
+  exclude:
+    - "examples/**/*"  # Arduino examples. The ESP-IDF examples are in idf_examples
+    - "docs/**/*"
+    - "Utils/**/*"
+    - "test/**/*"
+    - "AGENTS/**/*"
+    - "_to_delete/**/*"
+    - ".github/**/*"
+    - "*Dockerfile"    # Arduino.Dockerfile, IDF.Dockerfile
+    - "*.bin"          # Local build outputs
+    - "*.elf"
+    - "*.bat"
+examples:
+  - path: idf_examples/PollingExample1_PVTGeodetic

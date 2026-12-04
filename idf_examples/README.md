@@ -1,0 +1,38 @@
+# SparkFun Septentrio GNSS: ESP-IDF Examples
+
+These are ESP-IDF versions of the Arduino examples in the [examples](../examples) folder. Each one is a complete ESP-IDF project, with the application in `main/main.cpp`. The library is C++, so the examples are C++ too, with `extern "C" void app_main()`.
+
+To build, flash and monitor an example:
+
+```
+cd idf_examples/PollingExample1_PVTGeodetic
+idf.py set-target esp32
+idf.py menuconfig    # Optional: "Example Configuration" sets the UART and GPIO pins
+idf.py -p PORT flash monitor
+```
+
+Each example's `main/idf_component.yml` pulls in the library with `override_path: "../../../"`, so it builds against the library in this repository. (`override_path` is removed automatically when an example is downloaded from the ESP-IDF Component Registry.) Each example's `sdkconfig.defaults` sets `CONFIG_FREERTOS_HZ=1000`. This is recommended: it makes the library's short (1ms) delays true sleeps.
+
+**Important:** ESP-IDF uses the directory name as the component name. The component is called `sparkfun_septentrio_gnss`, so the folder containing this repository must be called `sparkfun_septentrio_gnss` (all lower case) when you build these examples. Otherwise the build fails with: `Failed to resolve component 'sparkfun__sparkfun_septentrio_gnss' required by component 'main': unknown name`. If you cloned the repo or installed it with the Arduino Library Manager, the folder is called `SparkFun_Septentrio_GNSS`: clone it again into a folder with the lower-case name, or rename it. On Windows, renaming only the case takes two steps:
+
+```
+cd C:\Users\<you>\Documents\Arduino\libraries
+Rename-Item SparkFun_Septentrio_GNSS sparkfun_septentrio_gnss_tmp
+Rename-Item sparkfun_septentrio_gnss_tmp sparkfun_septentrio_gnss
+```
+
+The Arduino IDE does not mind the lower-case name. This only affects building the examples from this repository: when you add the component from the Component Registry (`idf.py add-dependency`), the Component Manager names the folder for you.
+
+The examples show the ways the library can read messages from a Septentrio mosaic GNSS module: polling (`exeSBFOnce` / `exeNMEAOnce`), periodic (Streams), and periodic with callback. See the [Arduino examples README](../examples/README.md) for details. On ESP-IDF, NMEA fields are returned as a `std::string`: use `.c_str()` to print them with `printf`.
+
+The user installs the UART driver (`uart_driver_install()`, `uart_param_config()`, `uart_set_pin()`) and passes the UART to `begin()`. Unless stated otherwise, the examples use UART1 at 115200 baud (the mosaic COM port default): TX GPIO 17, RX GPIO 16. These can be changed with `idf.py menuconfig` -> "Example Configuration". To print the library's debug messages on the console, uncomment `myGNSS.enableDebugging(SparkFun_Septentrio_GNSS::sfeStdout);`.
+
+## Polling
+
+| Example | Block | Fields read |
+| --- | --- | --- |
+| PollingExample1_PVTGeodetic | SBF PVTGeodetic (4007) | `getPVTGeodetic()`, then the helper methods `getTOW()`, `getWNc()`, `getLatitude()`, `getLongitude()`, `getHeight()`, `getUndulation()`. Prints once per second: the polling itself sets the pace |
+
+## More examples
+
+The ESP-IDF versions of the remaining Arduino examples are being written.

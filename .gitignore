@@ -1,0 +1,77 @@
+AGENTS
+
+# Visual Studio Code files
+.vscode
+
+# Windows image file caches
+Thumbs.db
+ehthumbs.db
+
+# Folder config file
+Desktop.ini
+
+# Recycle Bin used on file shares
+$RECYCLE.BIN/
+
+# Windows Installer files
+*.cab
+*.msi
+*.msm
+*.msp
+
+# Windows shortcuts
+*.lnk
+
+# =========================
+# Operating System Files
+# =========================
+
+# OSX
+# =========================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Thumbnails
+._*
+
+# Files that might appear in the root of a volume
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+
+# Directories potentially created on remote AFP share
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# VIM backup files
+*~
+[._]*.un~
+*.swp
+
+# Zephyr build files
+examples/Zephyr/*/build/*
+
+# Local build outputs
+*.bin
+*.elf
+
+# ESP-IDF example build files
+idf_examples/**/build/
+idf_examples/**/sdkconfig
+idf_examples/**/sdkconfig.old
+idf_examples/**/managed_components/
+idf_examples/**/dependencies.lock
+
+# ESP-IDF dist files
+dist/*
+
+# Obsolete files awaiting manual deletion
+_to_delete/

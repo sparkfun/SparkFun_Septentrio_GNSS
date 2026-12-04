@@ -1,0 +1,101 @@
+menu "SparkFun Septentrio GNSS"
+
+    comment "Exclude message classes to save RAM and program memory"
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_MEASUREMENT
+        bool "Exclude SBF measurement blocks"
+        default n
+        help
+            SBF measurement blocks (MeasEpoch, MeasExtra, Meas3*, EndOfMeas). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_RAW_NAV
+        bool "Exclude SBF navigation page blocks"
+        default n
+        help
+            SBF navigation page blocks (GPSRawCA, GALRawINAV, ... - the raw navigation bits). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_DECODED_NAV
+        bool "Exclude SBF decoded navigation message blocks"
+        default n
+        help
+            SBF decoded navigation message blocks (GPSNav, GALNav, ... GEO* - ephemerides, almanacs, ionosphere, UTC). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_PVT
+        bool "Exclude SBF position, velocity and time blocks"
+        default n
+        help
+            SBF position, velocity and time blocks (PVTGeodetic, PVTCartesian, DOP, ...). The PVT helper methods need these. See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_ATTITUDE
+        bool "Exclude SBF attitude blocks"
+        default n
+        help
+            SBF attitude blocks (AttEuler, AttCovEuler, ...). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_TIME
+        bool "Exclude SBF receiver time blocks"
+        default n
+        help
+            SBF receiver time blocks (ReceiverTime, xPPSOffset). The time helper methods need these. See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_EXTERNAL_EVENT
+        bool "Exclude SBF external event blocks"
+        default n
+        help
+            SBF external event blocks (ExtEvent, ExtEventPVTGeodetic, ...). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_CORRECTION
+        bool "Exclude SBF correction blocks"
+        default n
+        help
+            SBF correction blocks (DiffCorrIn, BaseStation, ...). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_LBAND
+        bool "Exclude SBF L-band demodulator blocks"
+        default n
+        help
+            SBF L-band demodulator blocks (LBandTrackerStatus, LBandRaw, ...). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_STATUS
+        bool "Exclude SBF status blocks"
+        default n
+        help
+            SBF status blocks (ReceiverStatus, ChannelStatus, SatVisibility, ...). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_MISC
+        bool "Exclude SBF miscellaneous blocks"
+        default n
+        help
+            SBF miscellaneous blocks (ReceiverSetup, RxMessage, Commands, Comment, ...). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_X5_ONLY
+        bool "Exclude SBF blocks supported only by the mosaic-X5"
+        default n
+        help
+            SBF blocks supported only by the mosaic-X5 (exclude these if you use the mosaic-G5). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_G5_ONLY
+        bool "Exclude SBF blocks supported only by the mosaic-G5"
+        default n
+        help
+            SBF blocks supported only by the mosaic-G5 (exclude these if you use the mosaic-X5). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_MSM
+        bool "Exclude RTCM MSM message classes"
+        default n
+        help
+            RTCM MSM message classes (1071-1137). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_SSR
+        bool "Exclude RTCM SSR message classes"
+        default n
+        help
+            RTCM SSR message classes (1057-1068, 1240-1264). See septentrio_config.h.
+
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_CLASSES
+        bool "Exclude All RTCM message classes"
+        default n
+        help
+            All RTCM message classes. RTCM data is still CRC-checked, logged and passed to processRTCM, but fields cannot be read by name. See septentrio_config.h.
+
+endmenu

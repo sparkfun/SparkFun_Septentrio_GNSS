@@ -1,0 +1,92 @@
+/*
+ * @date 2026
+ * @copyright Copyright (c) 2026, SparkFun Electronics Inc. This project is released under the MIT License.
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * Polling the PVTGeodetic SBF block
+ * SparkFun Electronics
+ *
+ * This example shows how to poll the Septentrio mosaic PVTGeodetic block (block number 4007) using exeSBFOnce,
+ * and read its TOW, WNc, Latitude, Longitude, Height and Undulation parameters.
+ *
+ * getPVTGeodetic() sends "exeSBFOnce, <Cd>, PVTGeodetic" and waits for the block to arrive. The connection
+ * descriptor (Cd: COM1, COM2...) is detected automatically by begin().
+ *
+ * Feel like supporting open source hardware?
+ * Buy a board from SparkFun!
+ *
+ * Hardware Connections:
+ * Connect a mosaic COM port to a microcontroller UART: GNSS TX to microcontroller RX; GNSS RX to microcontroller TX; GND to GND
+ * The mosaic COM ports default to 115200 baud
+ * Open the serial monitor at 115200 baud to see the output
+ */
+
+#include <SparkFun_Septentrio_GNSS.h> //http://librarymanager/All#SparkFun_Septentrio_GNSS
+
+SFE_SEPTENTRIO_GNSS myGNSS;
+
+#define mySerial Serial1 // Use Serial1 to connect to the GNSS module. Change this if required
+
+void setup()
+{
+  Serial.begin(115200);
+  delay(1000);
+  Serial.println("SparkFun Septentrio GNSS Example");
+
+  mySerial.begin(115200); // The mosaic COM ports default to 115200 baud. Change this if required
+
+  //myGNSS.enableDebugging(Serial); // Uncomment this line to enable helpful debug messages on Serial
+
+  while (myGNSS.begin(mySerial) == false) // Connect to the mosaic module using mySerial (defined above)
+  {
+    Serial.println("Septentrio GNSS not detected. Retrying...");
+    delay(1000);
+  }
+
+  Serial.print("Connected on ");
+  Serial.println(myGNSS.getConnectionDescriptor());
+}
+
+void loop()
+{
+  // Poll the PVTGeodetic block. getPVTGeodetic() returns true when the block is received.
+  // The receiver replies to exeSBFOnce at its next PVT epoch, so with the default 1Hz PVT rate each poll takes up to
+  // one second. There is no delay in this loop: the polling itself sets the pace, and the PVT is printed once per second.
+  if (myGNSS.getPVTGeodetic() == true)
+  {
+    uint32_t tow = myGNSS.getTOW(); // Time of week: milliseconds
+    Serial.print("TOW: ");
+    Serial.print(tow);
+
+    uint16_t wnc = myGNSS.getWNc(); // Continuous week number
+    Serial.print(" WNc: ");
+    Serial.print(wnc);
+
+    if (myGNSS.getPVTValid()) // Check that a position solution is available
+    {
+      double latitude = myGNSS.getLatitude(); // Degrees
+      Serial.print(" Lat: ");
+      Serial.print(latitude, 7);
+
+      double longitude = myGNSS.getLongitude(); // Degrees
+      Serial.print(" Long: ");
+      Serial.print(longitude, 7);
+
+      double height = myGNSS.getHeight(); // Ellipsoidal height: m
+      Serial.print(" Height: ");
+      Serial.print(height, 3);
+
+      float undulation = myGNSS.getUndulation(); // Geoid undulation: m
+      Serial.print(" Undulation: ");
+      Serial.print(undulation, 3);
+    }
+    else
+    {
+      Serial.print(" No PVT solution. Error code: ");
+      Serial.print(myGNSS.getPVTError());
+    }
+
+    Serial.println();
+  }
+}

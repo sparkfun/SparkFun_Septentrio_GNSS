@@ -1,0 +1,42 @@
+# Based on: https://docs.espressif.com/projects/idf-component-manager/en/latest/publish/how_to_github_actions_upload.html
+# Using "Option 1: OIDC authentication (recommended)"
+# When you add the "trusted uploader", the Repository is the GitHub repo.
+# The capitalization needs to follow the true repo name, not the all-lower-case format of the
+# IDF namespace and components:
+# REPOSITORY: sparkfun/SparkFun_Septentrio_GNSS
+# WORKFLOW:   idf_component_upload.yml
+# BRANCH:     main
+#
+# Because the trusted uploader is restricted to BRANCH main, this workflow must be run manually
+# from main (Actions > Upload to IDF Component Registry > Run workflow), after the release has been
+# published. It is NOT triggered by the release itself: a run triggered by a published release is
+# tied to the release tag (e.g. refs/tags/v4.1.2), not to a branch, and the registry rejects the
+# upload with "You are not authorized to perform this action".
+#
+# The version comes from library.properties and is passed to the upload action, so it
+# overrides the version in idf_component.yml
+
+name: Upload to IDF Component Registry
+
+on:
+  workflow_dispatch: # Run manually. Choose the branch (main) in the "Run workflow" dialog
+
+jobs:
+  upload_components:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get version
+        run: |
+          echo "currentVersion=$(grep -Po "(?<=^version=)[0-9]+\.[0-9]+\.[0-9]+" ./library.properties)" >> "$GITHUB_ENV"
+
+      - name: Upload components
+        uses: espressif/upload-components-ci-action@v2
+        with:
+          components: "sparkfun_septentrio_gnss: ."
+          version: ${{ env.currentVersion }}
+          namespace: "sparkfun"
