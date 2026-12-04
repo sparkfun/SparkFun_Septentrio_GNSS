@@ -3,10 +3,29 @@
 An Arduino and ESP-IDF library for the Septentrio **mosaic** family of GNSS modules - primarily the **mosaic-G5** - using the
 Septentrio Binary Format (SBF), NMEA 0183 and RTCM v3, over a UART (Serial) connection.
 
-![GitHub License](https://img.shields.io/github/license/sparkfun/SparkFun_Septentrio_GNSS)
-
 > **Status: work in progress.** The library core, all SBF blocks, NMEA and RTCM support are complete and pass the desktop
 > unit tests in [test](test). The examples are being written.
+
+<table class="table table-hover table-striped table-bordered">
+  <tr align="center">
+   <td><a href="https://www.sparkfun.com/sparkfun-allband-gnss-rtk-breakout-mosaic-g5-p3.html"><img src="img/29208-mosaic-G5-P3.jpg"></a></td>
+   <td><a href="https://www.sparkfun.com/sparkfun-triband-gnss-rtk-breakout-mosaic-x5.html"><img src="img/23088-mosaic-X5.jpg"></a></td>
+   <td><a href="https://www.sparkfun.com/sparkfun-timing-gnss-breakout-mosaic-t.html"><img src="img/28731-mosaic-T.png"></a></td>
+  </tr>
+  <tr align="center">
+    <td><a href="https://www.sparkfun.com/sparkfun-allband-gnss-rtk-breakout-mosaic-g5-p3.html">SparkFun Allband GNSS RTK Breakout - mosaic-G5 P3 (GPS-29208)</a></td>
+    <td><a href="https://www.sparkfun.com/sparkfun-triband-gnss-rtk-breakout-mosaic-x5.html">SparkFun Triband GNSS RTK Breakout - mosaic-X5 (GPS-23088)</a></td>
+    <td><a href="https://www.sparkfun.com/sparkfun-timing-gnss-breakout-mosaic-t.html">SparkFun Timing GNSS Breakout - mosaic-T (GPS-28731)</a></td>
+  </tr>
+</table>
+
+![GitHub License](https://img.shields.io/github/license/sparkfun/SparkFun_Septentrio_GNSS)
+![Release](https://img.shields.io/github/v/release/sparkfun/SparkFun_Septentrio_GNSS)
+![Release Date](https://img.shields.io/github/release-date/sparkfun/SparkFun_Septentrio_GNSS)
+![Documentation - build](https://img.shields.io/github/actions/workflow/status/sparkfun/SparkFun_Septentrio_GNSS/build-deploy-ghpages.yml?label=doc%20build)
+[![Compile Test](https://github.com/sparkfun/SparkFun_Septentrio_GNSS/actions/workflows/compile-sketch.yml/badge.svg)](https://github.com/sparkfun/SparkFun_Septentrio_GNSS/actions/workflows/compile-sketch.yml)
+[![IDF Compile Test](https://github.com/sparkfun/SparkFun_Septentrio_GNSS/actions/workflows/compile-idf-example.yml/badge.svg)](https://github.com/sparkfun/SparkFun_Septentrio_GNSS/actions/workflows/compile-idf-example.yml)
+![GitHub issues](https://img.shields.io/github/issues/sparkfun/SparkFun_Septentrio_GNSS)
 
 ## Arduino and ESP-IDF
 

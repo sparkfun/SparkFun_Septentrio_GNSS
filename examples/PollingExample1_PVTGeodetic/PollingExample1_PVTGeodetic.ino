@@ -15,9 +15,15 @@
  *
  * Feel like supporting open source hardware?
  * Buy a board from SparkFun!
+ * SparkFun Allband GNSS RTK Breakout - mosaic-G5 P3 (GPS-29208): https://www.sparkfun.com/sparkfun-allband-gnss-rtk-breakout-mosaic-g5-p3.html
+ * SparkFun Triband GNSS RTK Breakout - mosaic-X5 (GPS-23088): https://www.sparkfun.com/sparkfun-triband-gnss-rtk-breakout-mosaic-x5.html
+ * SparkFun Timing GNSS Breakout - mosaic-T (GPS-28731): https://www.sparkfun.com/sparkfun-timing-gnss-breakout-mosaic-t.html
  *
  * Hardware Connections:
- * Connect a mosaic COM port to a microcontroller UART: GNSS TX to microcontroller RX; GNSS RX to microcontroller TX; GND to GND
+ * This example is written for the SparkFun Thing Plus - ESP32 WROOM (USB-C) (WRL-20168):
+ * https://www.sparkfun.com/sparkfun-thing-plus-esp32-wroom-usb-c.html
+ * Connect a mosaic COM port to the Thing Plus UART: GNSS TX to Thing Plus RX (GPIO16); GNSS RX to Thing Plus TX (GPIO17); GND to GND
+ * If you are using a different board, change the pin definitions below
  * The mosaic COM ports default to 115200 baud
  * Open the serial monitor at 115200 baud to see the output
  */
@@ -28,13 +34,22 @@ SFE_SEPTENTRIO_GNSS myGNSS;
 
 #define mySerial Serial1 // Use Serial1 to connect to the GNSS module. Change this if required
 
+// Thing Plus - ESP32 WROOM (USB-C) UART pins. Change these if required
+const int serialRX = 16; // Connect to GNSS TX
+const int serialTX = 17; // Connect to GNSS RX
+
 void setup()
 {
   Serial.begin(115200);
   delay(1000);
   Serial.println("SparkFun Septentrio GNSS Example");
 
-  mySerial.begin(115200); // The mosaic COM ports default to 115200 baud. Change this if required
+  // The mosaic COM ports default to 115200 baud. Change this if required
+#if defined(ARDUINO_ARCH_ESP32)
+  mySerial.begin(115200, SERIAL_8N1, serialRX, serialTX); // ESP32: Serial1 needs its pins
+#else
+  mySerial.begin(115200);
+#endif
 
   //myGNSS.enableDebugging(Serial); // Uncomment this line to enable helpful debug messages on Serial
 

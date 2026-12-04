@@ -61,6 +61,9 @@ FILE_HEADER = """/**
  *
  * SparkFun sells these at its website: www.sparkfun.com
  * Do you like this library? Help support SparkFun. Buy a board!
+ * SparkFun Allband GNSS RTK Breakout - mosaic-G5 P3 (GPS-29208): https://www.sparkfun.com/sparkfun-allband-gnss-rtk-breakout-mosaic-g5-p3.html
+ * SparkFun Triband GNSS RTK Breakout - mosaic-X5 (GPS-23088): https://www.sparkfun.com/sparkfun-triband-gnss-rtk-breakout-mosaic-x5.html
+ * SparkFun Timing GNSS Breakout - mosaic-T (GPS-28731): https://www.sparkfun.com/sparkfun-timing-gnss-breakout-mosaic-t.html
  *
  * https://github.com/sparkfun/SparkFun_Septentrio_GNSS
  *
