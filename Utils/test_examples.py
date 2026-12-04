@@ -17,8 +17,10 @@ Hardware:
   Thing Plus C connected by USB. The mosaic COM1 connected to the Thing Plus UART (GNSS TX to GPIO16; GNSS RX to GPIO17)
   A GNSS antenna with a clear view of the sky - otherwise the examples run, but report "No PVT solution"
   DataloggingExample1: an SD card in the mosaic breakout. DataloggingExample2: a microSD card in the Thing Plus
-  NTRIPExample1: your credentials in examples/NTRIPExample1_NTRIPClient/secrets.h and/or
-                 idf_examples/NTRIPExample1_NTRIPClient/main/secrets.h (the example is skipped if they are the placeholders)
+  NTRIPExample1: your WiFi and NTRIP caster credentials in test_secrets.h in the repo root (or use --secrets).
+                 test_secrets.h is created from the committed template, test_secrets_template.h, if it does not exist. test_secrets.h is git-ignored and Docker-ignored: it is passed to the build with
+                 docker build --secret, so it is not stored in the Docker image, and the example's secrets.h keeps its
+                 placeholders. The example is skipped if no credentials are found.
 
 Usage examples (run from anywhere):
   python Utils/test_examples.py                                   # Everything: both platforms, all examples
@@ -27,6 +29,7 @@ Usage examples (run from anywhere):
   python Utils/test_examples.py --port COM7                       # Don't auto-detect the Thing Plus port
   python Utils/test_examples.py --skip-build --bin-dir test_logs/20261204_140000/bin   # Reuse binaries
   python Utils/test_examples.py --analyze test_logs/20261204_140000                    # Re-analyze existing logs
+  python Utils/test_examples.py --secrets C:/private/ntrip.h      # Use credentials from another file
   python Utils/test_examples.py --list                            # List the examples and their checks
 """
 
@@ -157,8 +160,9 @@ def bin_names(platform, example):
     return [(0x1000, p + '.bootloader.bin'), (0x8000, p + '.partitions.bin'), (0x10000, p + '.bin')]
 
 
-def build(platform, example, bindir, logfile):
-    """Compile the example in Docker. Copy the binaries into bindir. Return True on success"""
+def build(platform, example, bindir, logfile, secrets=None):
+    """Compile the example in Docker. Copy the binaries into bindir. Return True on success.
+    secrets: a private secrets.h, passed to the build with --secret (it replaces the example's secrets.h)"""
     if platform == 'arduino':
         dockerfile, tag, cname = 'Arduino.Dockerfile', 'arduino_example_container', 'arduino_example_test'
         copies = [('/%s.ino.bin' % example, 'Arduino_%s.ino.bin' % example),
@@ -175,6 +179,8 @@ def build(platform, example, bindir, logfile):
                   ('/partition-table.bin', 'IDF_%s.partitions.bin' % example)]
         args = ['--build-arg', 'COMPONENT=' + COMPONENT, '--build-arg', 'EXAMPLE=' + example]
 
+    if secrets:
+        args += ['--secret', 'id=ntrip_secrets,src=' + os.path.abspath(secrets)]  # Only the path is logged, not the contents
     if run(['docker', 'build', '-f', dockerfile, '-t', tag, '--progress=plain', '--no-cache-filter', 'deployment'] + args + ['.'],
            logfile) != 0:
         return False
@@ -329,14 +335,34 @@ def analyze(example, lines):
     return status, fails + warns + info
 
 
-def secrets_ok(platform, example):
-    path = os.path.join(REPO, 'examples', example, 'secrets.h') if platform == 'arduino' else \
-        os.path.join(REPO, 'idf_examples', example, 'main', 'secrets.h')
+PLACEHOLDERS = ('"yourSSID"', '"yourPassword"', '"yourMountPoint"', 'myEmail@test.com')
+
+
+def has_credentials(path):
+    """True if path is a secrets.h which no longer contains any of the placeholders"""
     try:
         s = open(path, encoding='utf-8', errors='replace').read()
     except OSError:
         return False
-    return ('"yourSSID"' not in s) and ('"yourMountPoint"' not in s) and ('myEmail@test.com' not in s)
+    return not any(p in s for p in PLACEHOLDERS)
+
+
+def find_secrets(platform, example, secrets_file):
+    """Decide where the NTRIP credentials come from.
+    Return (ok, secrets_to_pass, message). secrets_to_pass is the private file to pass with --secret, or None"""
+    template = os.path.join(REPO, 'test_secrets_template.h')
+    if secrets_file and not os.path.isfile(secrets_file) and os.path.isfile(template):
+        shutil.copyfile(template, secrets_file)  # Create the private copy, ready to edit
+        return False, None, 'created %s from test_secrets_template.h: enter your WiFi and caster details in it' % secrets_file
+    if secrets_file and os.path.isfile(secrets_file):
+        if has_credentials(secrets_file):
+            return True, secrets_file, 'using the credentials in ' + secrets_file
+        return False, None, secrets_file + ' still contains placeholder credentials: enter your WiFi and caster details in it'
+    in_repo = os.path.join(REPO, 'examples', example, 'secrets.h') if platform == 'arduino' else \
+        os.path.join(REPO, 'idf_examples', example, 'main', 'secrets.h')
+    if has_credentials(in_repo):  # The example's own secrets.h has been edited
+        return True, None, 'using the credentials in the example\'s own secrets.h (take care not to commit it!)'
+    return False, None, 'no credentials: copy test_secrets_template.h to %s and enter your WiFi and caster details' % secrets_file
 
 
 def find_port():
@@ -374,12 +400,14 @@ def main():
     ap.add_argument('--build-only', action='store_true', help='Only compile the examples')
     ap.add_argument('--duration', type=float, help='Override the capture time (seconds) for every example')
     ap.add_argument('--analyze', metavar='RUN_DIR', help='Re-analyze the logs of an earlier run')
+    ap.add_argument('--secrets', default=os.path.join(REPO, 'test_secrets.h'),
+                    help='A private copy of secrets.h, with your NTRIP credentials (default: test_secrets.h in the repo root)')
     ap.add_argument('--list', action='store_true', help='List the examples and their checks')
     a = ap.parse_args()
 
     if a.list:
         for name, cfg in EXAMPLES.items():
-            log('%s: %ds%s' % (name, cfg['duration'], '  (needs secrets.h)' if cfg.get('needs_secrets') else ''))
+            log('%s: %ds%s' % (name, cfg['duration'], '  (needs NTRIP credentials: test_secrets.h)' if cfg.get('needs_secrets') else ''))
             for p, n in cfg.get('require', []):
                 log('    require >= %d  /%s/' % (n, p))
             for p, n, h in cfg.get('warn', []):
@@ -434,15 +462,19 @@ def main():
             result = dict(platform=platform, example=example, status='', messages=[])
             results.append(result)
 
-            if cfg.get('needs_secrets') and not secrets_ok(platform, example) and not a.build_only:
-                result.update(status='SKIP', messages=['secrets.h still contains the placeholder credentials'])
-                log('  SKIP: ' + result['messages'][0])
-                continue
+            secrets = None
+            if cfg.get('needs_secrets'):
+                ok, secrets, msg = find_secrets(platform, example, a.secrets)
+                if not ok and not a.build_only:
+                    result.update(status='SKIP', messages=[msg])
+                    log('  SKIP: ' + msg)
+                    continue
+                log('  ' + msg)
 
             buildlog = os.path.join(outdir, tag + '_build.log')
             if not a.skip_build:
                 t0 = time.monotonic()
-                if not build(platform, example, bindir, buildlog):
+                if not build(platform, example, bindir, buildlog, secrets):
                     result.update(status='FAIL', messages=['compile failed: see ' + os.path.basename(buildlog)])
                     log('  FAIL: compile. See ' + buildlog)
                     continue

@@ -5,6 +5,7 @@ _to_delete
 AGENTS
 docs
 test_logs
+test_secrets.h
 **/build
 idf_examples/**/sdkconfig
 idf_examples/**/sdkconfig.old

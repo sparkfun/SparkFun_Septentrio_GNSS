@@ -28,6 +28,8 @@ files:
     - "AGENTS/**/*"
     - "_to_delete/**/*"
     - "test_logs/**/*"
+    - "test_secrets.h"
+    - "test_secrets_template.h"
     - ".dockerignore"
     - ".github/**/*"
     - "*Dockerfile"    # Arduino.Dockerfile, IDF.Dockerfile

@@ -54,7 +54,14 @@ python Utils/test_examples.py --help
 
 The Thing Plus port is detected automatically (CH340 or CP210x); use `--port COM7` if more than one is connected. The logs,
 binaries, `summary.md` and `summary.json` are written to `test_logs/<date>_<time>/`. `--analyze test_logs/<date>_<time>`
-re-checks the logs of an earlier run; `--skip-build --bin-dir <folder>` reuses its binaries. NTRIPExample1 is skipped
-until `secrets.h` contains your own credentials. The script exits with 1 if any example fails, so it can be used in a script
+re-checks the logs of an earlier run; `--skip-build --bin-dir <folder>` reuses its binaries.
+
+NTRIPExample1 needs your WiFi and NTRIP caster credentials. Copy `test_secrets_template.h` (in the repo root) to `test_secrets.h`,
+and enter your details in the copy (or use `--secrets <file>`). The script creates `test_secrets.h` from the template if it does
+not exist. Don't enter your details in the template: it is committed. `test_secrets.h` is in `.gitignore` and `.dockerignore`. The script passes it to the
+build with `docker build --secret`: the Dockerfile uses it in place of the example's `secrets.h` for the compile only, so the
+example's own `secrets.h` keeps its placeholders and Docker does not store the file in the image. The compiled firmware does
+contain the credentials, so don't share the binaries in `test_logs`. NTRIPExample1 is skipped if no credentials are found.
+The two Dockerfiles work as before when no secret is given (e.g. from the `.bat` files). The script exits with 1 if any example fails, so it can be used in a script
 or a self-hosted CI runner.
 

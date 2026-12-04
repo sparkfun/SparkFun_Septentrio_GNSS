@@ -79,11 +79,22 @@ COPY keywords.txt /root/Arduino/libraries/SparkFun_Septentrio_GNSS/keywords.txt
 COPY examples .
 
 # Compile Sketch
-RUN cd ${EXAMPLE} \
+# Optional secrets (e.g. the NTRIP example's WiFi and caster credentials), passed with:
+#   docker build --secret id=ntrip_secrets,src=test_secrets.h ...
+# If the secret is provided, it replaces the example's secrets.h for the compile only: the placeholder secrets.h is put
+# back afterwards, and Docker does not store the secret in the image. (The compiled firmware does contain the credentials.)
+RUN --mount=type=secret,id=ntrip_secrets \
+    cd ${EXAMPLE} \
+    && if [ -f /run/secrets/ntrip_secrets ] && [ -f secrets.h ]; then \
+         echo "Using the secrets provided with --secret" \
+         && cp secrets.h /tmp/secrets.h.placeholder \
+         && cp /run/secrets/ntrip_secrets secrets.h; \
+       fi \
     && arduino-cli compile --fqbn "esp32:esp32:esp32" \
     --warnings ${WARNINGS} \
     ${EXAMPLE}.ino \
-    --export-binaries
+    --export-binaries \
+    && if [ -f /tmp/secrets.h.placeholder ]; then mv /tmp/secrets.h.placeholder secrets.h; fi
 
 # ===========================================================================================
 
