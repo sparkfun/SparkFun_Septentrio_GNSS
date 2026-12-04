@@ -30,6 +30,7 @@ Usage examples (run from anywhere):
   python Utils/test_examples.py --skip-build --bin-dir test_logs/20261204_140000/bin   # Reuse binaries
   python Utils/test_examples.py --analyze test_logs/20261204_140000                    # Re-analyze existing logs
   python Utils/test_examples.py --secrets C:/private/ntrip.h      # Use credentials from another file
+  python Utils/test_examples.py --verbose                         # Show all of the build / upload output
   python Utils/test_examples.py --list                            # List the examples and their checks
 """
 
@@ -137,18 +138,43 @@ def log(msg):
     print(msg, flush=True)
 
 
+QUIET = False           # --quiet: don't echo the example's serial output to the console
+VERBOSE = False         # --verbose: echo every line of the build / upload output to the console
+PROGRESS_INTERVAL = 10  # Otherwise: print the latest line every PROGRESS_INTERVAL seconds
+
+
 def run(cmd, logfile=None, cwd=REPO):
-    """Run a command. Stream its output to logfile (if given). Return the exit code."""
+    """Run a command. Write its output to logfile (if given), and show progress on the console. Return the exit code."""
     log('  $ ' + ' '.join(cmd))
     if logfile is None:
         return subprocess.call(cmd, cwd=cwd)
+    log('    (output: %s)' % logfile)
+    start = time.monotonic()
+    last_progress = start
     with open(logfile, 'a', encoding='utf-8', errors='replace') as f:
         f.write('$ ' + ' '.join(cmd) + '\n')
         f.flush()
         p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        for line in p.stdout:
-            f.write(line.decode('utf-8', errors='replace'))
-        return p.wait()
+        for raw in p.stdout:
+            line = raw.decode('utf-8', errors='replace')
+            f.write(line)
+            f.flush()
+            line = line.strip()
+            now = time.monotonic()
+            if VERBOSE:
+                log('    ' + line)
+            elif line and (now - last_progress) >= PROGRESS_INTERVAL:
+                log('    [%4.0f s] %s' % (now - start, line[:150]))
+                last_progress = now
+        code = p.wait()
+        if code != 0 and not VERBOSE:  # Show the end of the output, to help find the error
+            f.flush()
+            with open(logfile, encoding='utf-8', errors='replace') as r:
+                tail = r.readlines()[-15:]
+            log('    Failed (exit code %d). The last lines of the output:' % code)
+            for l in tail:
+                log('    | ' + l.rstrip())
+        return code
 
 
 def bin_names(platform, example):
@@ -252,6 +278,8 @@ def capture(port, duration, actions, logfile):
                     lines.append((t, line))
                     f.write('[%8.3f] %s\n' % (t, line))
                     f.flush()
+                    if not QUIET:
+                        log('  | [%6.1f] %s' % (t, line))
         if buf:
             line = buf.decode('utf-8', errors='replace').rstrip('\r')
             lines.append((duration, line))
@@ -374,7 +402,11 @@ def find_port():
     if not candidates:
         sys.exit('Could not find the Thing Plus C serial port. Use --port. Ports: ' +
                  ', '.join('%s (%s)' % (p.device, p.description) for p in list_ports.comports()))
-    sys.exit('More than one possible Thing Plus C port: %s. Use --port' % ', '.join(p.device for p in candidates))
+    ch340 = [p for p in candidates if p.vid == 0x1A86]  # The Thing Plus C uses a CH340C
+    if len(ch340) == 1:
+        return ch340[0].device
+    sys.exit('More than one possible Thing Plus C port. Use --port. Candidates: ' +
+             ', '.join('%s (%s)' % (p.device, p.description) for p in candidates))
 
 
 def write_summary(outdir, results):
@@ -402,8 +434,13 @@ def main():
     ap.add_argument('--analyze', metavar='RUN_DIR', help='Re-analyze the logs of an earlier run')
     ap.add_argument('--secrets', default=os.path.join(REPO, 'test_secrets.h'),
                     help='A private copy of secrets.h, with your NTRIP credentials (default: test_secrets.h in the repo root)')
+    ap.add_argument('--verbose', action='store_true', help='Show all of the build and upload output on the console')
+    ap.add_argument('--quiet', action='store_true', help="Don't show the example's serial output on the console while capturing")
     ap.add_argument('--list', action='store_true', help='List the examples and their checks')
     a = ap.parse_args()
+    global VERBOSE, QUIET
+    VERBOSE = a.verbose
+    QUIET = a.quiet
 
     if a.list:
         for name, cfg in EXAMPLES.items():
