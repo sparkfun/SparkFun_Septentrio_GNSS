@@ -27,6 +27,8 @@ files:
     - "test/**/*"
     - "AGENTS/**/*"
     - "_to_delete/**/*"
+    - "test_logs/**/*"
+    - ".dockerignore"
     - ".github/**/*"
     - "*Dockerfile"    # Arduino.Dockerfile, IDF.Dockerfile
     - "*.bin"          # Local build outputs
@@ -34,3 +36,14 @@ files:
     - "*.bat"
 examples:
   - path: idf_examples/PollingExample1_PVTGeodetic
+  - path: idf_examples/PollingExample2_PVTCartesian
+  - path: idf_examples/PollingExample3_ReceiverTime
+  - path: idf_examples/PeriodicExample1_PVTGeodetic
+  - path: idf_examples/PeriodicExample2_PVTCartesian
+  - path: idf_examples/PeriodicExample3_ReceiverTime
+  - path: idf_examples/CallbackExample1NMEA_GGA
+  - path: idf_examples/CallbackExample2_PVTGeodetic
+  - path: idf_examples/CallbackExample3_RTCM3_1033
+  - path: idf_examples/DataloggingExample1_NMEA_GGA_Internal
+  - path: idf_examples/DataloggingExample2_NMEA_GGA_External
+  - path: idf_examples/NTRIPExample1_NTRIPClient

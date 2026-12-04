@@ -4,7 +4,7 @@ An Arduino and ESP-IDF library for the Septentrio **mosaic** family of GNSS modu
 Septentrio Binary Format (SBF), NMEA 0183 and RTCM v3, over a UART (Serial) connection.
 
 > **Status: work in progress.** The library core, all SBF blocks, NMEA and RTCM support are complete and pass the desktop
-> unit tests in [test](test). The examples are being written.
+> unit tests in [test](test). All twelve Arduino and ESP-IDF examples are written; most are still being tested on hardware.
 
 <table class="table table-hover table-striped table-bordered">
   <tr align="center">
@@ -86,13 +86,19 @@ The library allocates the Streams automatically: a block joins an existing Strea
 Stream. At `begin()`, the library reads the current Stream configuration, so it never overwrites a Stream set up by you - e.g. for logging
 to the internal disk. The raw `setSBFOutput` and `setNMEAOutput` methods are available for complete control.
 
+The receiver keeps its Streams when the microcontroller restarts, so a Stream the library allocated before a restart looks like one of
+yours afterwards. `clearStreams()` removes every Stream on our connection (`clearStreams("DSK1")` does the same for the internal disk).
+The examples call it straight after `begin()`, so that each one starts from a clean slate.
+
 NMEA works the same way: `getNMEA("GGA")`, `setAutoNMEA("GGA", SEPT_INTERVAL_SEC1)`, `setAutoNMEAcallbackPtr`, with fields read by name.
 
 ### RTCM v3
 
-RTCM output is configured with `setRTCMv3Output` and `setRTCMv3Interval`. Every RTCM message is CRC-checked and can be passed to
+RTCM output is configured with `setRTCMv3Output`, `setRTCMv3Interval` and `setDataInOut`. Every RTCM message is CRC-checked and can be passed to
 `processRTCM`, the RTCM buffer and the logging buffer. Callbacks can be registered for any of the 134 standard and MSM message types,
-and their data fields (e.g. DF003, DF030) read by name. The RTCM data field definitions and message layouts are generated from
+and their data fields (e.g. DF003) read by name. Character fields (e.g. DF030, the antenna descriptor) are read as a complete string with
+`getRtcmMessageStringCallback`. `getRtcmDataFieldDescription("DF011")` returns the field's text description: "GPS L1 Pseudorange".
+The RTCM data field definitions and message layouts are generated from
 [pyrtcm](https://github.com/semuconsulting/pyrtcm) (BSD 3-Clause License) - see [Utils](Utils).
 
 ### Datalogging
@@ -115,7 +121,8 @@ One object for every SBF block, NMEA sentence and RTCM message is created when `
 RAM on ESP32 with everything included. (The storage for the message data is only allocated when a message is actually used.)
 Groups of messages can be excluded at compile time to save memory - e.g. the blocks which are only supported by the other mosaic
 receiver, the raw navigation blocks, or all RTCM classes. See [src/septentrio_config.h](src/septentrio_config.h). With ESP-IDF, use
-`idf.py menuconfig` -> Component config -> SparkFun Septentrio GNSS.
+`idf.py menuconfig` -> Component config -> SparkFun Septentrio GNSS. The RTCM data field descriptions take about 12 kB of program memory:
+define `SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS` to leave them out.
 
 ## Repository Contents
 

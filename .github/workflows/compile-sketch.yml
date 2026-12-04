@@ -27,6 +27,7 @@ jobs:
           # ESP32
           # https://github.com/espressif/arduino-esp32/blob/master/boards.txt
           - fqbn: esp32:esp32:esp32
+            esp32: true # NTRIPExample1_NTRIPClient needs an ESP32 (WiFi)
             platforms: |
               - name: esp32:esp32
                 source-url: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
@@ -34,6 +35,7 @@ jobs:
           # ESP32-S2
           # https://github.com/espressif/arduino-esp32/blob/master/boards.txt
           - fqbn: esp32:esp32:esp32s2
+            esp32: true # NTRIPExample1_NTRIPClient needs an ESP32 (WiFi)
             platforms: |
               - name: esp32:esp32
                 source-url: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
@@ -41,6 +43,7 @@ jobs:
           # ESP32-C3
           # https://github.com/espressif/arduino-esp32/blob/master/boards.txt
           - fqbn: esp32:esp32:esp32c3
+            esp32: true # NTRIPExample1_NTRIPClient needs an ESP32 (WiFi)
             platforms: |
               - name: esp32:esp32
                 source-url: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
@@ -104,8 +107,21 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           libraries: |
             - source-path: ./
+            - name: SD
+          # NTRIPExample1_NTRIPClient is only compiled for the ESP32 boards
           sketch-paths: |
             - examples/PollingExample1_PVTGeodetic
+            - examples/PollingExample2_PVTCartesian
+            - examples/PollingExample3_ReceiverTime
+            - examples/PeriodicExample1_PVTGeodetic
+            - examples/PeriodicExample2_PVTCartesian
+            - examples/PeriodicExample3_ReceiverTime
+            - examples/CallbackExample1NMEA_GGA
+            - examples/CallbackExample2_PVTGeodetic
+            - examples/CallbackExample3_RTCM3_1033
+            - examples/DataloggingExample1_NMEA_GGA_Internal
+            - examples/DataloggingExample2_NMEA_GGA_External
+            ${{ matrix.board.esp32 && '- examples/NTRIPExample1_NTRIPClient' || '' }}
           enable-warnings-report: true
           enable-deltas-report: false
           # verbose: true

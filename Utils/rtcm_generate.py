@@ -4,7 +4,8 @@
 Usage: rtcm_generate.py path/to/pyrtcm/src/pyrtcm  path/to/library/src
 
 Produces:
-  src/rtcmDataFields.cpp           the data field table (RTCM_DATA_FIELDS) and rtcmFindDataField()
+  src/rtcmDataFields.cpp           the data field table (RTCM_DATA_FIELDS), the field descriptions, rtcmFindDataField()
+                                   and rtcmDataFieldDescription()
   src/rtcmMessages/rtcmNNNN.h      one layout per message (RTCM_PAYLOADS_GET and RTCM_PAYLOADS_GET_MSM)
   src/rtcmMessageIncludes.inc      includes every layout
 
@@ -89,15 +90,70 @@ def cstr(s):
     return s.replace('\\', '\\\\').replace('"', '\\"')
 
 
+# The descriptions are stored as ASCII: the Greek letters and symbols used by pyrtcm are spelled out
+ASCII_MAP = {'\u2206': 'Delta', '\u0394': 'Delta', '\u00bd': '^1/2', '\u03a9': 'Omega', '\u03c9': 'omega', '\u03b3': 'gamma',
+             '\u03c4': 'tau', '\u03a6': 'Phi', '\u039b': 'Lambda', '\u00b0': 'deg', '\u03c6': 'phi', '\u03bb': 'lambda',
+             '\u03b4': 'delta', '\u221a': 'sqrt'}
+
+
+def to_ascii(s):
+    out = ''
+    for i, c in enumerate(s):
+        if c in ASCII_MAP:
+            w = ASCII_MAP[c]
+            if w[0].isalpha() and out and out[-1].isalnum():
+                w = ' ' + w
+            nxt = s[i + 1] if i + 1 < len(s) else ''
+            if w[-1].isalpha() and nxt.isalpha():
+                w = w + ' '
+            out += w
+        else:
+            out += c
+    assert all(32 <= ord(ch) < 127 for ch in out), out
+    return out
+
+
+def description(n):
+    return to_ascii(' '.join(str(DF[n][3]).split()))
+
+
 # ---------------------------------------------------------------- Data fields
-out = [hdr('rtcmDataFields.cpp', ' * The RTCM data field table: name, type, size in bits and resolution (scale factor, 0 = none).')]
+out = [hdr('rtcmDataFields.cpp', ' * The RTCM data field table: name, type, size in bits, description and resolution (scale factor, 0 = none).\n'
+                                  ' *\n'
+                                  ' * The descriptions are stored in a single string, rtcmDataFieldDescriptions: each one is null-terminated.\n'
+                                  ' * Each field stores the offset of its description. Identical descriptions are stored only once. Define\n'
+                                  ' * SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS to save about 12 kB of program memory: every description is\n'
+                                  ' * then an empty string.')]
 out.append('#include "rtcmMessage.h"\n#include <string.h>\n\nnamespace SparkFun_Septentrio_GNSS\n{')
+
+# The descriptions: one string, deduplicated, in field order
+descOffset = {}
+descRows = []
+offset = 0
+for n in names:
+    d = description(n)
+    if d not in descOffset:
+        descOffset[d] = offset
+        descRows.append('      "%s\\0" // %d' % (cstr(d), offset))
+        offset += len(d) + 1
+assert offset < 65536
+out.append('  // The field descriptions. Each one is null-terminated. The offset of each description is shown in the comment')
+out.append('#ifndef SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS')
+out.append('  const char rtcmDataFieldDescriptions[] =')
+out.append('\n'.join(descRows))
+out.append('      ;')
+out.append('  const uint16_t rtcmDataFieldDescriptionsSize = %d;' % offset)
+out.append('#else')
+out.append('  const char rtcmDataFieldDescriptions[] = ""; // Excluded: every description is an empty string')
+out.append('  const uint16_t rtcmDataFieldDescriptionsSize = 0;')
+out.append('#endif\n')
+
 out.append('  // Sorted by name, for binary search')
 out.append('  const rtcmDataField rtcmDataFields[] = {')
 rows = []
 for n in names:
     t, bits, res, desc = DF[n]
-    rows.append('      {"%s", %s, %d, %r}, // %d: %s' % (n, TYPEMAP[t], bits, float(res), index[n], ' '.join(str(desc).split())))
+    rows.append('      {"%s", %s, %d, %d, %r}, // %d: %s' % (n, TYPEMAP[t], bits, descOffset[description(n)], float(res), index[n], description(n)))
 out.append('\n'.join(rows))
 out.append('  };\n')
 out.append('  const uint16_t rtcmNumDataFields = %d;\n' % len(names))
@@ -121,6 +177,13 @@ out.append('''
         lo = mid + 1;
     }
     return 0xFFFF;
+  }
+
+  const char *rtcmDataFieldDescription(uint16_t field)
+  {
+    if ((field >= rtcmNumDataFields) || (rtcmDataFields[field].description >= rtcmDataFieldDescriptionsSize))
+      return "";
+    return &rtcmDataFieldDescriptions[rtcmDataFields[field].description];
   }
 
 } // namespace SparkFun_Septentrio_GNSS

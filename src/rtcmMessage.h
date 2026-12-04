@@ -70,12 +70,19 @@ namespace SparkFun_Septentrio_GNSS
     RTCM_TYPE_CSG,      // Derived: the signal ID of MSM cell N - from the cell mask DF396
   } rtcm_data_type_e;
 
-  /** @brief One RTCM data field definition: name, type, size in bits, resolution (scale factor, 0 = none) */
+  /**
+   * @brief One RTCM data field definition: name, type, size in bits, description and resolution (scale factor, 0 = none).
+   *
+   * description is the offset of the field's description in rtcmDataFieldDescriptions. It sits in what would otherwise be
+   * padding (resolution is 8-byte aligned), so the descriptions cost no extra space in this table.
+   * Use rtcmDataFieldDescription() to read it.
+   */
   typedef struct
   {
     const char *name;
     uint8_t type;
     uint8_t bits;
+    uint16_t description;
     double resolution;
   } rtcmDataField;
 
@@ -140,6 +147,8 @@ namespace SparkFun_Septentrio_GNSS
   // Defined in rtcmDataFields.h (generated)
   extern const rtcmDataField rtcmDataFields[];
   extern const uint16_t rtcmNumDataFields;
+  extern const char rtcmDataFieldDescriptions[];
+  extern const uint16_t rtcmDataFieldDescriptionsSize;
   extern const uint16_t rtcmDF394, rtcmDF395, rtcmDF396, rtcmDF474, rtcmDF475;
 
   /**
@@ -148,6 +157,14 @@ namespace SparkFun_Septentrio_GNSS
    * @return The index into rtcmDataFields[], or 0xFFFF if not found.
    */
   uint16_t rtcmFindDataField(const char *name);
+
+  /**
+   * @brief The text description of a data field, from pyrtcm. E.g. "GPS L1 Pseudorange" for DF011.
+   * @param field The index into rtcmDataFields[], from rtcmFindDataField().
+   * @return The description. An empty string if the field is unknown, or if the descriptions are excluded
+   * (SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS).
+   */
+  const char *rtcmDataFieldDescription(uint16_t field);
 
   class rtcmMessage
   {

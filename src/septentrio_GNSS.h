@@ -221,6 +221,19 @@ namespace SparkFun_Septentrio_GNSS
      */
     bool readStreamConfiguration(void);
 
+    /**
+     * @brief Remove every SBF and NMEA Stream on a connection: each one is set to "none, none, off".
+     *
+     * The library never changes a Stream it did not allocate itself. But Streams are kept by the receiver when the
+     * microcontroller restarts, so a Stream the library allocated before a restart looks like a user Stream
+     * afterwards. Call this straight after begin() - before setAutoSBF, setAutoNMEA, logSBF or logNMEA - to start
+     * from a clean slate. All of the library examples do this.
+     *
+     * @param cd The connection descriptor, e.g. "COM1" or "DSK1". nullptr (default) for ours.
+     * @return true if every Stream on the connection was cleared.
+     */
+    bool clearStreams(const char *cd = nullptr);
+
     /** @brief The library's view of SBF Stream 1-10. */
     const sept_stream_t *getSBFStream(uint8_t stream);
 
@@ -394,7 +407,20 @@ namespace SparkFun_Septentrio_GNSS
     rtcmMessage *getRtcmMessagePtr(rtcmCallbackDataCommon_t *theData);
     rtcmAnyType getRtcmMessageFieldCallback(rtcmMessage *theMessage, const char *fieldName, uint16_t index = 0);
     rtcmAnyType getRtcmMessageField(rtcmMessage *theMessage, const char *fieldName, uint16_t index = 0);
+    /**
+     * @brief Read a character field (e.g. RTCM 1033 DF030, the antenna descriptor) from the message which caused the
+     * callback, as a complete string. Always null-terminates.
+     * @return The number of characters.
+     */
+    uint16_t getRtcmMessageStringCallback(rtcmMessage *theMessage, const char *fieldName, char *dest, size_t destSize);
     bool getLatestRTCM(uint16_t messageNumber); // true if a fresh copy of this message has arrived since the last call
+    /**
+     * @brief The text description of an RTCM data field, from pyrtcm. E.g. "GPS L1 Pseudorange" for "DF011".
+     * @param fieldName The data field name, e.g. "DF011".
+     * @return The description. An empty string if the field is unknown, or if the descriptions are excluded
+     * (SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS).
+     */
+    const char *getRtcmDataFieldDescription(const char *fieldName);
     rtcmAnyType getRTCMfield(uint16_t messageNumber, const char *fieldName, uint16_t index = 0);
     uint16_t getRtcmMessageRawLengthCallback(rtcmMessage *theMessage);
     const uint8_t *getRtcmMessageRawPtrCallback(rtcmMessage *theMessage);

@@ -604,6 +604,20 @@ namespace SparkFun_Septentrio_GNSS
     return value;
   }
 
+  const char *DevSeptentrioGNSS::getRtcmDataFieldDescription(const char *fieldName)
+  {
+    return rtcmDataFieldDescription(rtcmFindDataField(fieldName));
+  }
+
+  uint16_t DevSeptentrioGNSS::getRtcmMessageStringCallback(rtcmMessage *theMessage, const char *fieldName, char *dest, size_t destSize)
+  {
+    if ((dest != nullptr) && (destSize > 0))
+      dest[0] = 0;
+    if (theMessage == nullptr)
+      return 0;
+    return theMessage->extractString(theMessage->callbackSlot(), theMessage->callbackLength(), fieldName, dest, destSize);
+  }
+
   rtcmAnyType DevSeptentrioGNSS::getRtcmMessageField(rtcmMessage *theMessage, const char *fieldName, uint16_t index)
   {
     rtcmAnyType value;

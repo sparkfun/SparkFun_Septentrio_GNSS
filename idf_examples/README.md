@@ -27,12 +27,41 @@ The examples show the ways the library can read messages from a Septentrio mosai
 
 The user installs the UART driver (`uart_driver_install()`, `uart_param_config()`, `uart_set_pin()`) and passes the UART to `begin()`. Unless stated otherwise, the examples use UART1 at 115200 baud (the mosaic COM port default): TX GPIO 17, RX GPIO 16. These can be changed with `idf.py menuconfig` -> "Example Configuration". To print the library's debug messages on the console, uncomment `myGNSS.enableDebugging(SparkFun_Septentrio_GNSS::sfeStdout);`.
 
+Like the Arduino examples, each example calls `clearStreams()` straight after `begin()`, to remove any Streams left on its connection by a previous example. The examples which do not block (periodic, callback, datalogging and NTRIP) call `vTaskDelay(pdMS_TO_TICKS(10))` in their main loop, to give the other tasks - and the task watchdog - a chance to run. The UART driver buffers the incoming data in the meantime. The examples which wait for a key press read the console with `fgetc(stdin)`, which does not block.
+
 ## Polling
 
 | Example | Block | Fields read |
 | --- | --- | --- |
 | PollingExample1_PVTGeodetic | SBF PVTGeodetic (4007) | `getPVTGeodetic()`, then the helper methods `getTOW()`, `getWNc()`, `getLatitude()`, `getLongitude()`, `getHeight()`, `getUndulation()`. Prints once per second: the polling itself sets the pace |
+| PollingExample2_PVTCartesian | SBF PVTCartesian (4006) | `getPVTCartesian()`, then the helper methods `getECEFX()`, `getECEFY()`, `getECEFZ()` etc. `Mode` and `Error` are read by name with `getSBFfield()` |
+| PollingExample3_ReceiverTime | SBF ReceiverTime (5914) | `getReceiverTime()`, then the helper methods `getYear()`, `getMonth()`, `getDay()`, `getHour()`, `getMinute()`, `getSecond()` etc. |
 
-## More examples
+## Periodic
 
-The ESP-IDF versions of the remaining Arduino examples are being written.
+| Example | Block | Fields read |
+| --- | --- | --- |
+| PeriodicExample1_PVTGeodetic | SBF PVTGeodetic (4007), `setAutoSBF("PVTGeodetic", SEPT_INTERVAL_SEC1)` | As PollingExample1 |
+| PeriodicExample2_PVTCartesian | SBF PVTCartesian (4006), `setAutoSBF("PVTCartesian", SEPT_INTERVAL_SEC1)` | As PollingExample2 |
+| PeriodicExample3_ReceiverTime | SBF ReceiverTime (5914), `setAutoSBF("ReceiverTime", SEPT_INTERVAL_SEC1)` | As PollingExample3 |
+
+## Periodic with callback
+
+| Example | Message | Fields read |
+| --- | --- | --- |
+| CallbackExample1NMEA_GGA | NMEA GGA, `setAutoNMEAcallbackPtr()` | `time`, `lat`, `NS`, `lon`, `EW`, `alt` (as `std::string`) |
+| CallbackExample2_PVTGeodetic | SBF PVTGeodetic (4007), `setAutoSBFcallbackPtr()` | `TOW`, `WNc`, `Mode`, `Error`, `Latitude`, `Longitude`, `Height`, `Undulation` |
+| CallbackExample3_RTCM3_1033 | RTCM3 1033, every 5 seconds, `setRTCMcallbackPtr()` | `DF003`, `DF030`, `DF033`, `DF230`, `DF232` |
+
+## Datalogging
+
+| Example | Message | Description |
+| --- | --- | --- |
+| DataloggingExample1_NMEA_GGA_Internal | NMEA GGA, logged to the mosaic's own SD card (DSK1) | As the Arduino example |
+| DataloggingExample2_NMEA_GGA_External | NMEA GGA, logged to an SD card on the ESP32 | The card is mounted with `esp_vfs_fat_sdspi_mount()`, using SPI. The default pins suit the microSD socket on the Thing Plus: MOSI GPIO23, MISO GPIO19, SCK GPIO18, CS GPIO5. Change them with `idf.py menuconfig` -> "Example Configuration". The file is `/sdcard/NMEA_GGA.TXT` |
+
+## NTRIP
+
+| Example | Description |
+| --- | --- |
+| NTRIPExample1_NTRIPClient | As the Arduino example. Enter your WiFi and caster credentials in `main/secrets.h`. Uses the ESP-IDF WiFi station, lwIP sockets and mbedTLS base64 |

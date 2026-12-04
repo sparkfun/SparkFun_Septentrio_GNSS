@@ -115,6 +115,8 @@ getReferenceID	KEYWORD2
 getRoll	KEYWORD2
 getRtcmMessageField	KEYWORD2
 getRtcmMessageFieldCallback	KEYWORD2
+getRtcmMessageStringCallback	KEYWORD2
+getRtcmDataFieldDescription	KEYWORD2
 getRtcmMessagePtr	KEYWORD2
 getRtcmMessageRawLengthCallback	KEYWORD2
 getRtcmMessageRawPtrCallback	KEYWORD2
@@ -178,6 +180,7 @@ processNMEA	KEYWORD2
 processRTCM	KEYWORD2
 pushRawData	KEYWORD2
 readStreamConfiguration	KEYWORD2
+clearStreams	KEYWORD2
 rtcmBufferAvailable	KEYWORD2
 saveConfiguration	KEYWORD2
 sendCommand	KEYWORD2

@@ -1,0 +1,14 @@
+# Keep the Docker build context small, and keep local build output out of the container builds.
+# (IDF.Dockerfile copies the whole repository: a local ESP-IDF build folder, made on the host, breaks idf.py build in the container)
+.git
+_to_delete
+AGENTS
+docs
+test_logs
+**/build
+idf_examples/**/sdkconfig
+idf_examples/**/sdkconfig.old
+idf_examples/**/managed_components
+idf_examples/**/dependencies.lock
+*.bin
+*.elf

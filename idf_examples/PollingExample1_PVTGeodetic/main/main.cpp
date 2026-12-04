@@ -20,7 +20,8 @@
  *
  * Hardware Connections:
  * Connect a mosaic COM port to an ESP32 UART: GNSS TX to ESP32 RX; GNSS RX to ESP32 TX; GND to GND
- * Set the GPIO pins with: idf.py menuconfig -> "Example Configuration"
+ * The defaults suit the SparkFun Thing Plus - ESP32 WROOM (USB-C) (WRL-20168): UART1, RX GPIO16, TX GPIO17
+ * Set the UART and GPIO pins with: idf.py menuconfig -> "Example Configuration"
  * Build, flash and monitor with: idf.py -p PORT flash monitor
  */
 
@@ -64,11 +65,16 @@ extern "C" void app_main(void)
 
     printf("Connected on %s\r\n", myGNSS.getConnectionDescriptor());
 
+    // The receiver keeps its SBF and NMEA Stream settings when the ESP32 restarts. Remove any Streams left on this
+    // connection by a previous example, so we start from a clean slate.
+    // Comment this line out if you have set up Streams on this connection which you want to keep.
+    myGNSS.clearStreams();
+
     while (true)
     {
         // Poll the PVTGeodetic block. getPVTGeodetic() returns true when the block is received.
         // The receiver replies to exeSBFOnce at its next PVT epoch, so with the default 1Hz PVT rate each poll takes up to
-        // one second. There is no delay in this loop: the polling itself sets the pace, and the PVT is printed once per second.
+        // one second. There is no delay in this loop: the polling itself sets the pace, and the data is printed once per second.
         if (myGNSS.getPVTGeodetic() == true)
         {
             uint32_t tow = myGNSS.getTOW(); // Time of week: milliseconds

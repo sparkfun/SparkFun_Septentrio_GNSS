@@ -61,6 +61,11 @@ void setup()
 
   Serial.print("Connected on ");
   Serial.println(myGNSS.getConnectionDescriptor());
+
+  // The receiver keeps its SBF and NMEA Stream settings when the microcontroller restarts. Remove any Streams left
+  // on this connection by a previous example, so we start from a clean slate.
+  // Comment this line out if you have set up Streams on this connection which you want to keep.
+  myGNSS.clearStreams();
 }
 
 void loop()

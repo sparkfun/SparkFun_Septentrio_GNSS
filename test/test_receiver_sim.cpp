@@ -1,3 +1,4 @@
+#include <cstddef>
 // Integration test: the library talking to a simulated mosaic receiver.
 //
 // The simulator answers ASCII commands the way the receiver does ("$R: ..." / "$R? ..." followed by the
@@ -323,8 +324,8 @@ static void rtcmCallback1033(rtcmCallbackDataCommon_t *d)
   rtcmCallbacks++;
   rtcmMessage *m = gnssPtr->getRtcmMessagePtr(d);
   rtcmStation = (uint16_t)gnssPtr->getRtcmMessageFieldCallback(m, "DF003").raw;
-  m->extractString(m->callbackSlot(), m->callbackLength(), "DF030", rtcmAnt, sizeof(rtcmAnt));
-  m->extractString(m->callbackSlot(), m->callbackLength(), "DF230", rtcmFw, sizeof(rtcmFw));
+  gnssPtr->getRtcmMessageStringCallback(m, "DF030", rtcmAnt, sizeof(rtcmAnt));
+  gnssPtr->getRtcmMessageStringCallback(m, "DF230", rtcmFw, sizeof(rtcmFw));
 }
 
 int main()
@@ -474,6 +475,47 @@ int main()
   rx.commands.clear();
   gnss.setStaticPositionGeodetic(40.123456789, -105.000000001, 1600.25);
   CHECK(rx.commands.size() == 1 && rx.commands[0] == "setStaticPosGeodetic, Geodetic1, 40.123456789, -105.000000001, 1600.2500");
+
+  // ---- RTCM data field descriptions
+  CHECK(strcmp(gnss.getRtcmDataFieldDescription("DF011"), "GPS L1 Pseudorange") == 0);
+  CHECK(strcmp(gnss.getRtcmDataFieldDescription("DF087"), "GPS Delta n (Mean motion difference from computed value)") == 0);
+  CHECK(strcmp(gnss.getRtcmDataFieldDescription("NoSuchField"), "") == 0);
+  CHECK(strcmp(gnss.getRtcmDataFieldDescription(nullptr), "") == 0);
+  CHECK(strcmp(SparkFun_Septentrio_GNSS::rtcmDataFieldDescription(0xFFFF), "") == 0);
+  for (uint16_t f = 0; f < SparkFun_Septentrio_GNSS::rtcmNumDataFields; f++)
+  {
+    const char *d = SparkFun_Septentrio_GNSS::rtcmDataFieldDescription(f);
+    CHECK(strlen(d) > 0);
+    for (const char *c = d; *c; c++)
+      CHECK((*c >= 32) && (*c < 127)); // ASCII
+  }
+  // The description offset sits in the padding before resolution: the table entries are no larger than before
+  CHECK(offsetof(SparkFun_Septentrio_GNSS::rtcmDataField, description) + 2 <= offsetof(SparkFun_Septentrio_GNSS::rtcmDataField, resolution));
+  CHECK(sizeof(SparkFun_Septentrio_GNSS::rtcmDataField) == offsetof(SparkFun_Septentrio_GNSS::rtcmDataField, resolution) + sizeof(double));
+
+  // ---- clearStreams: a "restarted microcontroller" sees the previous run's Streams as user Streams
+  {
+    SFE_SEPTENTRIO_GNSS gnss2;
+    CHECK(gnss2.begin(rx, 200));
+    int com1Streams = 0;
+    for (int i = 1; i <= 10; i++)
+      if (gnss2.getSBFStream(i)->inUse && !gnss2.getSBFStream(i)->ours && strcmp(gnss2.getSBFStream(i)->cd, "COM1") == 0)
+        com1Streams++;
+    CHECK(com1Streams > 0);
+    CHECK(gnss2.clearStreams());
+    for (int i = 0; i < 10; i++)
+    {
+      CHECK(rx.sbf[i].cd != "COM1" && rx.nmeaS[i].cd != "COM1");
+      CHECK(!(gnss2.getSBFStream(i + 1)->inUse && strcmp(gnss2.getSBFStream(i + 1)->cd, "COM1") == 0));
+    }
+    CHECK(rx.sbf[0].cd == "DSK1" && rx.sbf[0].msgs == "PVTGeodetic"); // DSK1 untouched
+    // DSK1 can be cleared explicitly
+    CHECK(gnss2.clearStreams("DSK1"));
+    for (int i = 0; i < 10; i++)
+      CHECK(rx.sbf[i].cd != "DSK1" && rx.nmeaS[i].cd != "DSK1");
+    CHECK(gnss2.setAutoSBF("PVTGeodetic", SEPT_INTERVAL_SEC1));
+    CHECK(rx.commands.back() == "setSBFOutput, Stream1, COM1, PVTGeodetic, sec1");
+  }
 
   printf("%s (%d failures)\n", failures ? "FAILED" : "PASSED", failures);
   return failures ? 1 : 0;

@@ -75,3 +75,6 @@ dist/*
 
 # Obsolete files awaiting manual deletion
 _to_delete/
+
+# Example test results (Utils/test_examples.py)
+test_logs/

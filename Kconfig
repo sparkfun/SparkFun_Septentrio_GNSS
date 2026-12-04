@@ -98,4 +98,10 @@ menu "SparkFun Septentrio GNSS"
         help
             All RTCM message classes. RTCM data is still CRC-checked, logged and passed to processRTCM, but fields cannot be read by name. See septentrio_config.h.
 
+    config SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS
+        bool "Exclude the RTCM data field descriptions"
+        default n
+        help
+            The RTCM data field text descriptions (e.g. "GPS L1 Pseudorange" for DF011): about 12 kB of program memory. getRtcmDataFieldDescription() then returns an empty string. See septentrio_config.h.
+
 endmenu

@@ -14,12 +14,41 @@ Fields are read by name, exactly as in the Firmware Reference Guide:
 
 Unless stated otherwise, the examples connect to the mosaic module using `Serial1` at 115200 baud (the mosaic COM port default), and print to `Serial` at 115200 baud. `begin()` sends the escape sequence (`SSSSSSSSSS`) and detects which mosaic connection (COM1, COM2...) it is connected to.
 
+The receiver keeps its SBF and NMEA Stream settings when the microcontroller restarts. Each example calls `clearStreams()` straight after `begin()`, to remove any Streams left on its connection by a previous example. Comment that line out if you have set up Streams on that connection which you want to keep. Settings made with other commands (the PVT mode, the RTCM output, internal logging) are also kept by the receiver, until it is restarted.
+
 ## Polling
 
 | Example | Block | Fields read |
 | --- | --- | --- |
 | PollingExample1_PVTGeodetic | SBF PVTGeodetic (4007) | `getPVTGeodetic()`, then the helper methods `getTOW()`, `getWNc()`, `getLatitude()`, `getLongitude()`, `getHeight()`, `getUndulation()` |
+| PollingExample2_PVTCartesian | SBF PVTCartesian (4006) | `getPVTCartesian()`, then the helper methods `getTOWFromPVTCartesian()`, `getWNcFromPVTCartesian()`, `getECEFX()`, `getECEFY()`, `getECEFZ()`, `getUndulationFromPVTCartesian()`. `Mode` and `Error` are read by name with `getSBFfield()` |
+| PollingExample3_ReceiverTime | SBF ReceiverTime (5914) | `getReceiverTime()`, then the helper methods `getTOWFromReceiverTime()`, `getWNcFromReceiverTime()`, `getYear()`, `getMonth()`, `getDay()`, `getHour()`, `getMinute()`, `getSecond()`, `getDateValid()`, `getTimeValid()` |
 
-## More examples
+## Periodic
 
-These examples are being written: PollingExample2_PVTCartesian, PollingExample3_ReceiverTime, PeriodicExample1_PVTGeodetic, PeriodicExample2_PVTCartesian, PeriodicExample3_ReceiverTime, CallbackExample1NMEA_GGA, CallbackExample2_PVTGeodetic, CallbackExample3_RTCM3_1033, DataloggingExample1_NMEA_GGA_Internal, DataloggingExample2_NMEA_GGA_External and NTRIPExample1_NTRIPClient.
+| Example | Block | Fields read |
+| --- | --- | --- |
+| PeriodicExample1_PVTGeodetic | SBF PVTGeodetic (4007), added to a Stream with `setAutoSBF("PVTGeodetic", SEPT_INTERVAL_SEC1)` | `getPVTGeodetic()` returns true when fresh data arrives: as PollingExample1 |
+| PeriodicExample2_PVTCartesian | SBF PVTCartesian (4006), added to a Stream with `setAutoSBF("PVTCartesian", SEPT_INTERVAL_SEC1)` | `getPVTCartesian()` returns true when fresh data arrives: as PollingExample2 |
+| PeriodicExample3_ReceiverTime | SBF ReceiverTime (5914), added to a Stream with `setAutoSBF("ReceiverTime", SEPT_INTERVAL_SEC1)` | `getReceiverTime()` returns true when fresh data arrives: as PollingExample3 |
+
+## Periodic with callback
+
+| Example | Message | Fields read |
+| --- | --- | --- |
+| CallbackExample1NMEA_GGA | NMEA GGA, added to an NMEA Stream with `setAutoNMEAcallbackPtr("GGA", SEPT_INTERVAL_SEC1, &printGGA)` | `getNmeaMessageFieldCallback()`: `time`, `lat`, `NS`, `lon`, `EW`, `alt` |
+| CallbackExample2_PVTGeodetic | SBF PVTGeodetic (4007), added to a Stream with `setAutoSBFcallbackPtr("PVTGeodetic", SEPT_INTERVAL_SEC1, &printPVT)` | `getSbfMessageFieldCallback()`: `TOW` (as `.U4`), `WNc`, `Mode`, `Error`, `Latitude`, `Longitude` (radians), `Height`, `Undulation` |
+| CallbackExample3_RTCM3_1033 | RTCM3 1033, every 5 seconds: `setRTCMv3Interval("RTCM1033", 5.0)`, `setRTCMv3Output(nullptr, "RTCM1033")`, `setDataInOut(<Cd>, "", "+RTCMv3")`, `setRTCMcallbackPtr(1033, &printRTCM1033)`. Rover mode by default; set `useStaticMode` to `true` for Static (base) mode | `getRtcmMessageFieldCallback()`: `DF003`. `getRtcmMessageStringCallback()`: `DF030`, `DF033`, `DF230`, `DF232` |
+
+## Datalogging
+
+| Example | Message | Description |
+| --- | --- | --- |
+| DataloggingExample1_NMEA_GGA_Internal | NMEA GGA, logged to the mosaic's own SD card (DSK1) with `logNMEA("GGA", SEPT_INTERVAL_SEC1, true, SEPT_LOG_INTERNAL)` | The data is written to `gga_log.nma` by the receiver itself (`setInternalLogFileNaming()`, `startInternalLogging()`). The DiskStatus block (4059) is polled once per second to show the disk status and usage: `getSBFsubBlockCount()`, `getSBFsubBlockField()`. Press any key to stop logging |
+| DataloggingExample2_NMEA_GGA_External | NMEA GGA, logged to an SD card on the microcontroller with `logNMEA("GGA", SEPT_INTERVAL_SEC1)` | Each GGA is copied into the library's file buffer (`setFileBufferSize()`), then written to `NMEA_GGA.txt` in blocks of 512 bytes (`fileBufferAvailable()`, `extractFileBufferData()`, `getMaxFileBufferAvail()`). Uses the microSD socket on the Thing Plus (CS GPIO5). Press any key to stop logging |
+
+## NTRIP
+
+| Example | Description |
+| --- | --- |
+| NTRIPExample1_NTRIPClient | ESP32 only. Reads the WiFi and NTRIP caster credentials from `secrets.h`. A state machine connects to WiFi and to the caster (e.g. RTK2go), and pushes the RTCM corrections to the mosaic with `pushRawData()`. GGA is sent to the caster every 10 seconds, from a callback (`getNmeaMessageRawCallback()`). The PVTGeodetic `Latitude`, `Longitude`, `Mode` and `HAccuracy` are printed from a callback once per second. Press any key to disconnect from / reconnect to the caster. Take care not to commit your own credentials in `secrets.h` |

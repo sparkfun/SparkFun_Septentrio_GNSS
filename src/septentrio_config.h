@@ -88,6 +88,10 @@
 // All RTCM message classes. RTCM data is still CRC-checked, logged and passed to processRTCM, but fields cannot be read by name
 // #define SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_CLASSES
 
+// The RTCM data field text descriptions (e.g. "GPS L1 Pseudorange" for DF011): about 12 kB of program memory.
+// getRtcmDataFieldDescription() then returns an empty string
+// #define SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS
+
 // ESP-IDF: map the menuconfig (Kconfig) options onto the macros above
 #if defined(CONFIG_SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_MEASUREMENT) && !defined(SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_MEASUREMENT)
 #define SFE_SEPTENTRIO_GNSS_EXCLUDE_SBF_MEASUREMENT
@@ -136,4 +140,7 @@
 #endif
 #if defined(CONFIG_SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_CLASSES) && !defined(SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_CLASSES)
 #define SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_CLASSES
+#endif
+#if defined(CONFIG_SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS) && !defined(SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS)
+#define SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS
 #endif

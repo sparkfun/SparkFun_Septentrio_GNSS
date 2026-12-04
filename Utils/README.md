@@ -30,3 +30,31 @@ The RTCM data field table and message layouts are generated from [pyrtcm](https:
 git clone https://github.com/semuconsulting/pyrtcm.git
 python3 rtcm_generate.py pyrtcm/src/pyrtcm ../src
 ```
+
+The field descriptions (e.g. "GPS L1 Pseudorange" for DF011) are stored in one string, `rtcmDataFieldDescriptions`, with each
+description null-terminated and identical descriptions stored only once. Each field stores the offset of its description as a
+`uint16_t`, in what would otherwise be padding before the 8-byte aligned `resolution`, so the table itself does not grow. The Greek
+letters and symbols used in pyrtcm's descriptions are spelled out in ASCII (e.g. "GPS Delta n", "GPS A^1/2", "GPS OmegaDOT").
+
+## Example hardware tests: `test_examples.py`
+
+`test_examples.py` compiles each example in Docker (using `Arduino.Dockerfile` and `IDF.Dockerfile`), uploads it to a
+SparkFun Thing Plus - ESP32 WROOM (USB-C) with esptool, captures its serial output and checks it. Each example has a list of
+lines that must appear (e.g. at least 20 `TOW:` lines in 30 seconds), lines that must not appear (crashes, `failed! Freezing`),
+and its expected output rate. Missing position fixes, RTCM 1033 or RTK Fixed are reported as warnings, not failures. Where an
+example waits for a key press (the datalogging and NTRIP examples), the script sends one.
+
+```
+pip install esptool pyserial
+python Utils/test_examples.py                       # Both platforms, all examples
+python Utils/test_examples.py --platform idf --examples PeriodicExample1_PVTGeodetic
+python Utils/test_examples.py --list                # The examples and their checks
+python Utils/test_examples.py --help
+```
+
+The Thing Plus port is detected automatically (CH340 or CP210x); use `--port COM7` if more than one is connected. The logs,
+binaries, `summary.md` and `summary.json` are written to `test_logs/<date>_<time>/`. `--analyze test_logs/<date>_<time>`
+re-checks the logs of an earlier run; `--skip-build --bin-dir <folder>` reuses its binaries. NTRIPExample1 is skipped
+until `secrets.h` contains your own credentials. The script exits with 1 if any example fails, so it can be used in a script
+or a self-hosted CI runner.
+

@@ -1377,4 +1377,69 @@ namespace SparkFun_Septentrio_GNSS
     return true;
   }
 
+  bool DevSeptentrioGNSS::clearStreams(const char *cd)
+  {
+    if ((cd == nullptr) || (cd[0] == 0))
+      cd = _ourCd;
+    if (cd[0] == 0)
+      return false;
+    if (!_streamsKnown)
+      readStreamConfiguration();
+
+    bool internal = sameText(cd, "DSK1");
+    bool ok = true;
+
+    for (uint8_t sbf = 0; sbf < 2; sbf++)
+    {
+      sept_stream_t *streams = sbf ? _sbfStreams : _nmeaStreams;
+      for (uint8_t i = 0; i < 10; i++)
+      {
+        if (!streams[i].inUse || !sameText(streams[i].cd, cd))
+          continue;
+        uint8_t streamNumber = (uint8_t)(i + 1);
+        bool sent = sbf ? setSBFOutput(streamNumber, "none", "none", SEPT_INTERVAL_OFF)
+                        : setNMEAOutput(streamNumber, "none", "none", SEPT_INTERVAL_OFF);
+        if (!sent)
+        {
+          ok = false;
+          continue;
+        }
+        streams[i].ours = false;
+
+        // Forget any messages the library had allocated to this Stream
+        if (sbf)
+        {
+          if (internal)
+          {
+            for (uint8_t j = 0; j < _numInternalSBF;)
+            {
+              if (_internalSBF[j].stream == streamNumber)
+                _internalSBF[j] = _internalSBF[--_numInternalSBF];
+              else
+                j++;
+            }
+          }
+          else
+          {
+            for (auto msg : sbfMessages.sbfMessageVectors)
+              if (msg->_stream == streamNumber)
+              {
+                msg->_stream = 0;
+                msg->_automatic = false;
+                msg->_moduleQueried = false;
+              }
+          }
+        }
+        else
+        {
+          uint8_t *table = internal ? _nmeaInternalStreamOf : _nmeaStreamOf;
+          for (uint8_t j = 0; j < sizeof(septNmeaFilterNames) / sizeof(septNmeaFilterNames[0]); j++)
+            if (table[j] == streamNumber)
+              table[j] = 0;
+        }
+      }
+    }
+    return ok;
+  }
+
 } // namespace SparkFun_Septentrio_GNSS
