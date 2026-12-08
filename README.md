@@ -32,6 +32,9 @@ This library is compatible with both the Arduino IDE and the Espressif ESP-IDF (
 The library uses its own namespace, `SparkFun_Septentrio_GNSS`, so it can be used in the same sketch as the SparkFun u-blox GNSS v4,
 SSD168x and Iridium 9604 libraries. The main class, `SFE_SEPTENTRIO_GNSS`, is also available outside the namespace.
 
+The ESP8266 is not supported. The ESP8266 core keeps all constant data in RAM, and the library's SBF and RTCM tables do not fit
+in its 80 kB of data RAM. We recommend an ESP32 - e.g. the SparkFun Thing Plus - ESP32 WROOM (USB-C) used by the examples.
+
 ## Overview
 
 ```c++
