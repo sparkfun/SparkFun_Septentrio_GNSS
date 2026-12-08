@@ -84,8 +84,29 @@ namespace SparkFun_Septentrio_GNSS
      */
     bool init(uint16_t maxWait = SFE_SEPTENTRIO_GNSS_COMMAND_MAX_WAIT, bool assumeSuccess = false);
 
-    /** @brief Free all memory. Call begin() again to restart. */
+    /** @brief Free all memory and call deleteLock(). Call begin() again to restart. */
     void end(void);
+
+    // ---------------------------------------------------------------------------------------------
+    // Bus locking
+    // ---------------------------------------------------------------------------------------------
+
+    // These lock / unlock functions can be used if you have multiple tasks writing to the bus.
+    // The idea is that in a RTOS you override this class and the functions in which you take and give a mutex.
+    // The library calls lock() before each access to the bus (each read in checkSeptentrio, each command written by
+    // sendCommand, each pushRawData) and unlock() when finished. The lock is never taken twice by the same call, so a
+    // non-recursive mutex can be used. createLock() is called by init() (begin()); deleteLock() by end().
+    // Note: the destructor calls end(), but a virtual call from a base class destructor does not reach the subclass.
+    // A subclass which creates a mutex should also delete it in its own destructor. createLock() and deleteLock() may
+    // be called more than once (e.g. begin() called twice, or end() then the destructor): guard against that.
+    /** @brief Hook for an RTOS-aware subclass to create a mutex. Called by init(). Default is a no-op returning true. @return true on success. init() fails if this returns false. */
+    virtual bool createLock(void) { return true; }
+    /** @brief Hook for an RTOS-aware subclass to acquire the mutex created by createLock(). Default is a no-op returning true. @return true on success. The bus access is skipped if this returns false. */
+    virtual bool lock(void) { return true; }
+    /** @brief Hook for an RTOS-aware subclass to release the mutex acquired by lock(). Default is a no-op. */
+    virtual void unlock(void) {}
+    /** @brief Hook for an RTOS-aware subclass to destroy the mutex created by createLock(). Called by end(). Default is a no-op. */
+    virtual void deleteLock(void) {}
 
     /**
      * @brief Check the receiver is connected, by sending an empty command and waiting for the prompt.
@@ -643,6 +664,8 @@ namespace SparkFun_Septentrio_GNSS
   protected:
     // The physical layer
     GNSSDeviceBus *_sfeBus = nullptr;
+    // available(), writeBytes() and readBytes() access the bus directly: call lock() first and unlock() afterwards
+    bool checkSeptentrioInternal(bool takeLock); // checkSeptentrio, with or without taking the lock
     uint16_t available(void);
     uint16_t writeBytes(const uint8_t *data, uint16_t length);
     uint16_t readBytes(uint8_t *data, uint16_t length);

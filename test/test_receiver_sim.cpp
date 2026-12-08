@@ -166,6 +166,47 @@ static std::vector<uint8_t> makeRtcm1033(uint16_t station, const std::string &an
   return f;
 }
 
+// Bus-lock checking: when lockCheckEnabled is true, every bus access must happen while LockingGNSS holds its lock
+static bool lockCheckEnabled = false;
+static bool lockHeld = false;
+static int lockViolations = 0;
+static void checkLockHeld(void)
+{
+  if (lockCheckEnabled && !lockHeld)
+    lockViolations++;
+}
+
+// A subclass which overrides the bus-lock hooks, as an RTOS user would with a (non-recursive) mutex
+class LockingGNSS : public SFE_SEPTENTRIO_GNSS
+{
+public:
+  int creates = 0, locks = 0, unlocks = 0, deletes = 0, nested = 0, unbalanced = 0;
+  bool failLock = false;
+  bool createLock(void) override
+  {
+    creates++;
+    return true;
+  }
+  bool lock(void) override
+  {
+    if (failLock)
+      return false;
+    if (lockHeld)
+      nested++; // A non-recursive mutex would deadlock here
+    lockHeld = true;
+    locks++;
+    return true;
+  }
+  void unlock(void) override
+  {
+    if (!lockHeld)
+      unbalanced++;
+    lockHeld = false;
+    unlocks++;
+  }
+  void deleteLock(void) override { deletes++; }
+};
+
 class SimReceiver : public GNSSDeviceBus
 {
 public:
@@ -185,9 +226,14 @@ public:
     sbf[0].interval = "sec10";
   }
 
-  uint16_t available() { return (uint16_t)std::min<size_t>(out.size(), 0xFFFF); }
+  uint16_t available()
+  {
+    checkLockHeld();
+    return (uint16_t)std::min<size_t>(out.size(), 0xFFFF);
+  }
   uint16_t readBytes(uint8_t *d, uint16_t n)
   {
+    checkLockHeld();
     uint16_t i = 0;
     while ((i < n) && !out.empty())
     {
@@ -198,6 +244,7 @@ public:
   }
   uint16_t writeBytes(const uint8_t *d, uint16_t n)
   {
+    checkLockHeld();
     for (uint16_t i = 0; i < n; i++)
     {
       char c = (char)d[i];
@@ -515,6 +562,42 @@ int main()
       CHECK(rx.sbf[i].cd != "DSK1" && rx.nmeaS[i].cd != "DSK1");
     CHECK(gnss2.setAutoSBF("PVTGeodetic", SEPT_INTERVAL_SEC1));
     CHECK(rx.commands.back() == "setSBFOutput, Stream1, COM1, PVTGeodetic, sec1");
+  }
+
+  // ---- Bus locking: createLock / lock / unlock / deleteLock
+  {
+    SimReceiver rx;
+    rx.stuffBeforeReply = true; // Periodic output interleaved with the replies
+    LockingGNSS lg;
+    lockCheckEnabled = true;
+    lockViolations = 0;
+    CHECK(lg.begin(rx, 200));
+    CHECK(lg.creates == 1);
+    CHECK(lg.getPVTGeodetic(200));                        // sendCommand + checkSeptentrio
+    CHECK(lg.setAutoSBF("PVTGeodetic", SEPT_INTERVAL_SEC1)); // Commands
+    for (int i = 0; i < 5; i++)
+      rx.emit(pvtGeodetic(345600000 + i * 1000, 40.0901, -105.1850, 1600.5));
+    lg.checkSeptentrio();
+    const uint8_t rtcm[300] = {0xD3, 0x00, 0x00};
+    CHECK(lg.pushRawData(rtcm, sizeof(rtcm), true));  // Held for the whole push, including the reads
+    CHECK(lg.pushRawData(rtcm, sizeof(rtcm), false));
+    CHECK(lg.locks > 10);
+    CHECK(lg.locks == lg.unlocks);
+    CHECK(lg.nested == 0 && lg.unbalanced == 0);
+    CHECK(!lockHeld);
+    CHECK(lockViolations == 0); // Every bus access happened while the lock was held
+    // A failed lock skips the bus access
+    lg.failLock = true;
+    int writes = (int)rx.commands.size();
+    CHECK(lg.sendCommand("getReceiverCapabilities", 50) == SEPT_REPLY_NONE);
+    CHECK(!lg.pushRawData(rtcm, 10));
+    CHECK(!lg.checkSeptentrio());
+    CHECK((int)rx.commands.size() == writes);
+    CHECK(lockViolations == 0);
+    lg.failLock = false;
+    lg.end();
+    CHECK(lg.deletes == 1);
+    lockCheckEnabled = false;
   }
 
   printf("%s (%d failures)\n", failures ? "FAILED" : "PASSED", failures);

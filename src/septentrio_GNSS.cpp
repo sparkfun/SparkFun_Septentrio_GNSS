@@ -138,6 +138,7 @@ namespace SparkFun_Septentrio_GNSS
       delete[] _rtcmBuffer;
       _rtcmBuffer = nullptr;
     }
+    deleteLock();
   }
 
   //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -145,6 +146,12 @@ namespace SparkFun_Septentrio_GNSS
 
   bool DevSeptentrioGNSS::init(uint16_t maxWait, bool assumeSuccess)
   {
+    if (!createLock())
+    {
+      debugPrintln("init: createLock failed!", true); // Important
+      return false;
+    }
+
     _signsOfLife = false;
     _currentSentence = SFE_SEPTENTRIO_SENTENCE_TYPE_NONE;
     _atLineStart = true;
@@ -341,10 +348,21 @@ namespace SparkFun_Septentrio_GNSS
 
   bool DevSeptentrioGNSS::checkSeptentrio(void)
   {
+    return checkSeptentrioInternal(true);
+  }
+
+  // Read and process the available data. takeLock: lock() / unlock() around each bus access. pushRawData calls this
+  // with takeLock false, because it already holds the lock. The lock is released before the data is processed.
+  bool DevSeptentrioGNSS::checkSeptentrioInternal(bool takeLock)
+  {
     if ((_sfeBus == nullptr) || (_sbfBuffer == nullptr))
       return false;
 
+    if (takeLock && !lock())
+      return false;
     uint16_t avail = available();
+    if (takeLock)
+      unlock();
     if (avail == 0)
       return false;
 
@@ -352,7 +370,11 @@ namespace SparkFun_Septentrio_GNSS
     while (avail > 0)
     {
       uint16_t toRead = (avail > sizeof(chunk)) ? (uint16_t)sizeof(chunk) : avail;
+      if (takeLock && !lock())
+        break;
       uint16_t got = readBytes(chunk, toRead);
+      if (takeLock)
+        unlock();
       if (got == 0)
         break;
       for (uint16_t i = 0; i < got; i++)
@@ -899,9 +921,16 @@ namespace SparkFun_Septentrio_GNSS
     debugPrint("sendCommand: ");
     debugPrintln(command);
 
+    // Lock the bus while the command is written, so the command and its CR LF cannot be split by another task
+    if (!lock())
+    {
+      debugPrintln("sendCommand: lock failed!", true); // Important
+      return SEPT_REPLY_NONE;
+    }
     writeBytes((const uint8_t *)command, (uint16_t)strlen(command));
     const uint8_t crlf[2] = {'\r', '\n'};
     writeBytes(crlf, 2);
+    unlock();
 
     if (maxWait == 0)
       return SEPT_REPLY_NONE;
@@ -926,7 +955,11 @@ namespace SparkFun_Septentrio_GNSS
   {
     if ((dataBytes == nullptr) || (numDataBytes == 0))
       return false;
+    // Hold the lock for the whole push, so the data (e.g. an RTCM frame) cannot be split by another task's command
+    if (!lock())
+      return false;
     size_t pushed = 0;
+    bool success = true;
     while (pushed < numDataBytes)
     {
       size_t chunk = numDataBytes - pushed;
@@ -934,12 +967,16 @@ namespace SparkFun_Septentrio_GNSS
         chunk = 64;
       uint16_t written = writeBytes(&dataBytes[pushed], (uint16_t)chunk);
       if (written == 0)
-        return false;
+      {
+        success = false;
+        break;
+      }
       pushed += written;
       if (callProcessBuffer)
-        checkSeptentrio(); // Keep the RX buffer from overflowing during a large push
+        checkSeptentrioInternal(false); // Keep the RX buffer from overflowing during a large push. We hold the lock already
     }
-    return true;
+    unlock();
+    return success;
   }
 
   //////////////////////////////////////////////////////////////////////////////////////////////////
