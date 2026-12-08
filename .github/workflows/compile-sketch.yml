@@ -55,12 +55,8 @@ jobs:
               - name: SparkFun:apollo3
                 source-url: https://raw.githubusercontent.com/sparkfun/Arduino_Apollo3/master/package_sparkfun_apollo3_index.json
 
-          # ESP8266
-          # https://github.com/esp8266/Arduino/blob/master/boards.txt
-          - fqbn: esp8266:esp8266:thingdev
-            platforms: |
-              - name: esp8266:esp8266
-                source-url: https://arduino.esp8266.com/stable/package_esp8266com_index.json
+          # ESP8266 is not supported: the ESP8266 core keeps all const data (the SBF / RTCM tables) in its 80 kB of data RAM,
+          # and the library does not fit
 
           # SAMD21
           # https://github.com/arduino/ArduinoCore-samd/blob/master/boards.txt
