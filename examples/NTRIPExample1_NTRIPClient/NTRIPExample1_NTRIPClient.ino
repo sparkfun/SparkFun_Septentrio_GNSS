@@ -415,19 +415,24 @@ bool beginClient()
 
     response[responseSpot++] = ntripClient.read();
     response[responseSpot] = '\0'; // NULL-terminate the response
+  }
 
-    if (connectionResult == 0) // Only print success/fail once
-    {
-      if (strstr(response, "200") != nullptr) // Look for '200 OK'
-      {
-        connectionResult = 200;
-      }
-      if (strstr(response, "401") != nullptr) // Look for '401 Unauthorized'
-      {
-        Serial.println("Hey - your credentials look bad! Check your caster username and password.");
-        connectionResult = 401;
-      }
-    }
+  // If the mount point is not available, the caster replies with its source table: "SOURCETABLE 200 OK"
+  if (strncmp(response, "SOURCETABLE", 11) == 0)
+  {
+    Serial.print("The caster sent its source table. Mount point ");
+    Serial.print(mountPoint);
+    Serial.println(" is not available! Check the mount point name, and that its base is online.");
+    connectionResult = 404;
+  }
+  else if (strstr(response, " 200 OK") != nullptr) // Look for 'ICY 200 OK' (NTRIP Rev1) or 'HTTP/1.x 200 OK' (Rev2)
+  {
+    connectionResult = 200;
+  }
+  else if (strstr(response, "401") != nullptr) // Look for '401 Unauthorized'
+  {
+    Serial.println("Hey - your credentials look bad! Check your caster username and password.");
+    connectionResult = 401;
   }
 
   //Serial.print("Caster responded with: "); Serial.println(response); // Uncomment this line to see the full response

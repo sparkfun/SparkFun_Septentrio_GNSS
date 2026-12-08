@@ -49,9 +49,9 @@ Like the Arduino examples, each example calls `clearStreams()` straight after `b
 
 | Example | Message | Fields read |
 | --- | --- | --- |
-| CallbackExample1NMEA_GGA | NMEA GGA, `setAutoNMEAcallbackPtr()` | `time`, `lat`, `NS`, `lon`, `EW`, `alt` (as `std::string`) |
+| CallbackExample1_NMEA_GGA | NMEA GGA, `setAutoNMEAcallbackPtr()` | `time`, `lat`, `NS`, `lon`, `EW`, `alt` (as `std::string`) |
 | CallbackExample2_PVTGeodetic | SBF PVTGeodetic (4007), `setAutoSBFcallbackPtr()` | `TOW`, `WNc`, `Mode`, `Error`, `Latitude`, `Longitude`, `Height`, `Undulation` |
-| CallbackExample3_RTCM3_1033 | RTCM3 1033, every 5 seconds, `setRTCMcallbackPtr()` | `DF003`, `DF030`, `DF033`, `DF230`, `DF232` |
+| CallbackExample3_RTCM3_1033 | RTCM3 1033, every 5 seconds, `setRTCMcallbackPtr()` | `DF003`, `DF030`, `DF033`, `DF230`, `DF232`, labelled with `getRtcmDataFieldDescription()` |
 
 ## Datalogging
 
@@ -59,6 +59,9 @@ Like the Arduino examples, each example calls `clearStreams()` straight after `b
 | --- | --- | --- |
 | DataloggingExample1_NMEA_GGA_Internal | NMEA GGA, logged to the mosaic's own SD card (DSK1) | As the Arduino example |
 | DataloggingExample2_NMEA_GGA_External | NMEA GGA, logged to an SD card on the ESP32 | The card is mounted with `esp_vfs_fat_sdspi_mount()`, using SPI. The default pins suit the microSD socket on the Thing Plus: MOSI GPIO23, MISO GPIO19, SCK GPIO18, CS GPIO5. Change them with `idf.py menuconfig` -> "Example Configuration". The file is `/sdcard/NMEA_GGA.TXT` |
+| DataloggingExample3_PVTGeodetic_Internal | SBF PVTGeodetic (4007), logged to the mosaic's own SD card (DSK1) | As the Arduino example. The file is `pvt_log.sbf` |
+| DataloggingExample4_PVTGeodetic_External | SBF PVTGeodetic (4007), logged to an SD card on the ESP32 | As DataloggingExample2. The file is `/sdcard/PVT_GEO.SBF` |
+| DataloggingExample5_RTCM_for_PPP | RTCM v3 for Precise Point Positioning (MSM4 and ephemerides, every 30 seconds by default), logged to an SD card on the ESP32 | As DataloggingExample2. The file is `/sdcard/PPP_RTCM.rtcm3` (long file names are enabled in `sdkconfig.defaults`). Convert it to RINEX (e.g. with RTKLIB convbin) for NRCan CSRS-PPP |
 
 ## NTRIP
 

@@ -7,7 +7,7 @@
  * Reading NMEA GGA using a callback
  * SparkFun Electronics
  *
- * ESP-IDF version of the Arduino example CallbackExample1NMEA_GGA.ino
+ * ESP-IDF version of the Arduino example CallbackExample1_NMEA_GGA.ino
  *
  * This example shows how to add the NMEA GGA sentence to an NMEA Stream, so the receiver outputs it automatically
  * once per second, and read its time, lat, NS, lon, EW and alt fields in a callback.

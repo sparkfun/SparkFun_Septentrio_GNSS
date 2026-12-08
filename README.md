@@ -4,7 +4,7 @@ An Arduino and ESP-IDF library for the Septentrio **mosaic** family of GNSS modu
 Septentrio Binary Format (SBF), NMEA 0183 and RTCM v3, over a UART (Serial) connection.
 
 > **Status: work in progress.** The library core, all SBF blocks, NMEA and RTCM support are complete and pass the desktop
-> unit tests in [test](test). All twelve Arduino and ESP-IDF examples are written; most are still being tested on hardware.
+> unit tests in [test](test). All fifteen Arduino and ESP-IDF examples are written; DataloggingExample3, 4 and 5 are still to be tested on hardware.
 
 <table class="table table-hover table-striped table-bordered">
   <tr align="center">

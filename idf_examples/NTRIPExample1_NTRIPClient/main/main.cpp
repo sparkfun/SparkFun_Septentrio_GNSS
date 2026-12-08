@@ -368,9 +368,16 @@ static bool beginClient(void)
     }
 
     // Check reply
-    if (strstr(response, "200") != NULL) // Look for '200 OK'
+    // If the mount point is not available, the caster replies with its source table: "SOURCETABLE 200 OK"
+    if (strncmp(response, "SOURCETABLE", 11) == 0)
+    {
+        printf("The caster sent its source table. Mount point %s is not available! Check the mount point name, and that its base is online.\r\n",
+               mountPoint);
+        connectionResult = 404;
+    }
+    else if (strstr(response, " 200 OK") != NULL) // Look for 'ICY 200 OK' (NTRIP Rev1) or 'HTTP/1.x 200 OK' (Rev2)
         connectionResult = 200;
-    if (strstr(response, "401") != NULL) // Look for '401 Unauthorized'
+    else if (strstr(response, "401") != NULL) // Look for '401 Unauthorized'
     {
         printf("Hey - your credentials look bad! Check your caster username and password.\r\n");
         connectionResult = 401;

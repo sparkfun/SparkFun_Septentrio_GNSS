@@ -16,7 +16,7 @@ Requirements (on the host):
 Hardware:
   Thing Plus C connected by USB. The mosaic COM1 connected to the Thing Plus UART (GNSS TX to GPIO16; GNSS RX to GPIO17)
   A GNSS antenna with a clear view of the sky - otherwise the examples run, but report "No PVT solution"
-  DataloggingExample1: an SD card in the mosaic breakout. DataloggingExample2: a microSD card in the Thing Plus
+  DataloggingExample1 and 3: an SD card in the mosaic breakout. DataloggingExample2 and 4: a microSD card in the Thing Plus
   NTRIPExample1: your WiFi and NTRIP caster credentials in test_secrets.h in the repo root (or use --secrets).
                  test_secrets.h is created from the committed template, test_secrets_template.h, if it does not exist. test_secrets.h is git-ignored and Docker-ignored: it is passed to the build with
                  docker build --secret, so it is not stored in the Docker image, and the example's secrets.h keeps its
@@ -97,21 +97,23 @@ EXAMPLES = {
         duration=30, require=[(TOW, 20)], warn=[(CART_FIX, 10, NO_FIX_HINT)], cadence=(TOW, 1.0)),
     'PeriodicExample3_ReceiverTime': dict(
         duration=30, require=[(TOW, 20)], warn=[(TIME_OK, 10, 'the UTC date / time is not valid yet')], cadence=(TOW, 1.0)),
-    'CallbackExample1NMEA_GGA': dict(
+    'CallbackExample1_NMEA_GGA': dict(
         duration=30, require=[(r'^UTC time: \d{6}', 20)],
         warn=[(r'Lat: \d+\.\d+ [NS] Long: \d+\.\d{7} [EW] Alt: -?\d', 10, NO_FIX_HINT)], cadence=(r'^UTC time: ', 1.0)),
     'CallbackExample2_PVTGeodetic': dict(
         duration=30, require=[(TOW, 20)], warn=[(GEO_FIX, 10, NO_FIX_HINT)], cadence=(TOW, 1.0)),
     'CallbackExample3_RTCM3_1033': dict(
         duration=40, require=[(r'Waiting for RTCM 1033', 1)],
-        warn=[(r'^RTCM 1033: Station ID \(DF003\): \d+', 4,
+        warn=[(r'Reference Station ID \(DF003\): \d+', 4,
                'no RTCM 1033 received: try useStaticMode = true (Static / base mode)'),
               (r'Receiver Firmware Version \(DF230\): \S', 1, 'DF230 (firmware version) is empty')],
-        cadence=(r'^RTCM 1033: ', 5.0)),
+        cadence=(r'^RTCM 1033:', 5.0)),
     'DataloggingExample1_NMEA_GGA_Internal': dict(
         duration=40, actions=[(32, 'x')],
-        require=[(r'Logging GGA to DSK1', 1), (r'^DSK1: mounted, logging', 10), (r'Logging stopped', 1)],
-        warn=[(r'^DSK1: mounted, logging, writing', 5, 'the disk activity bit was not seen: is GGA being written?')],
+        # "writing" is the DISK_ACTIVITY bit: set for one second each time data is written. (On the mosaic-G5,
+        # LOGGING_ENABLED - "file open" - was not seen while logging NMEA: the file may be closed between writes)
+        require=[(r'Logging GGA to DSK1', 1), (r'^DSK1: mounted', 10), (r'^DSK1: mounted, writing', 10), (r'Logging stopped', 1)],
+        warn=[(r'^DSK1: mounted.*Used: \d', 1, 'the disk usage was not reported')],
         cadence=(r'^DSK1: ', 1.0)),
     'DataloggingExample2_NMEA_GGA_External': dict(
         duration=40, actions=[(32, 'x')],
@@ -119,10 +121,31 @@ EXAMPLES = {
         value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
         warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written before the key press')],
         cadence=(r'^Bytes written to SD: ', 1.0)),
+    'DataloggingExample3_PVTGeodetic_Internal': dict(
+        duration=40, actions=[(32, 'x')],
+        require=[(r'Logging PVTGeodetic to DSK1', 1), (r'^DSK1: mounted', 10), (r'^DSK1: mounted, writing', 10), (r'Logging stopped', 1)],
+        warn=[(r'^DSK1: mounted.*Used: \d', 1, 'the disk usage was not reported')],
+        cadence=(r'^DSK1: ', 1.0)),
+    'DataloggingExample4_PVTGeodetic_External': dict(
+        duration=40, actions=[(32, 'x')],
+        require=[(r'SD card initialized', 1), (r'^Bytes written to SD: \d+', 20), (r'Logging stopped\. \d+ bytes written', 1)],
+        value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
+        warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written before the key press')],
+        cadence=(r'^Bytes written to SD: ', 1.0)),
+    'DataloggingExample5_RTCM_for_PPP': dict(
+        # The RTCM messages are output every 30 seconds: run long enough for two MSM4 bursts
+        duration=75, actions=[(70, 'x')],
+        require=[(r'SD card initialized', 1), (r'Logging RTCM to the SD card', 1), (r'^Bytes written to SD: \d+', 50),
+                 (r'Logging stopped\. \d+ bytes written', 1)],
+        value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
+        warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written: does the antenna see satellites?')],
+        cadence=(r'^Bytes written to SD: ', 1.0)),
     'NTRIPExample1_NTRIPClient': dict(
         duration=180, actions=[(170, 'x')], needs_secrets=True,
         require=[(r'WiFi connected with IP', 1), (r'Connected to the NTRIP caster!', 1), (r'Pushed \d+ RTCM bytes', 20),
                  (r'Mode: \d+', 60), (r'Closing the connection to the NTRIP caster', 1)],
+        warn_if=[(r'Connection dropped!|RTCM timeout!', 'the connection to the caster dropped or timed out'),
+                 (r'is not available!', 'the mount point was not available: is its base online?')],
         warn=[(r'Pushing GGA to server: \$G.GGA', 5, 'no GGA was pushed to the caster'),
               (r'Mode: 5 \(RTK Float\)|Mode: 4 \(RTK Fixed\)', 1, 'RTK Float / Fixed was not reached'),
               (r'Mode: 4 \(RTK Fixed\)', 1, 'RTK Fixed was not reached')],
@@ -324,6 +347,11 @@ def analyze(example, lines):
     retries = count(r'not detected\. Retrying')
     if retries:
         warns.append('begin() needed %d retries' % retries)
+
+    for pattern, hint in cfg.get('warn_if', []):
+        n = count(pattern)
+        if n:
+            warns.append('%s (%d lines matching /%s/)' % (hint, n, pattern))
 
     for pattern, minimum, hint in cfg.get('warn', []):
         n = count(pattern)

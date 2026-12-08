@@ -20,6 +20,7 @@
  * setRTCMv3Interval("RTCM1033", 5.0) sets the interval. setRTCMv3Output(nullptr, "RTCM1033") selects the RTCM3
  * messages output on our connection. setDataInOut(<Cd>, "", "+RTCMv3") allows RTCM3 output on our connection.
  * setRTCMcallbackPtr(1033, &printRTCM1033) tells the library to call printRTCM1033() each time a 1033 arrives.
+ * The callback labels each field with its text description, from getRtcmDataFieldDescription().
  *
  * The mosaic outputs RTCM in Rover mode (the default). If no 1033 messages arrive, set useStaticMode (below) to
  * true: the receiver is then put into Static (base) mode, with its reference position computed automatically.
@@ -57,26 +58,25 @@ static void printRTCM1033(rtcmCallbackDataCommon_t *rtcmData)
 {
     rtcmMessage *msg = myGNSS.getRtcmMessagePtr(rtcmData);
 
-    // getRtcmMessageFieldCallback returns an rtcmAnyType. .raw is the raw (unscaled) value.
-    // The descriptor and serial number fields are strings: one character per data field.
-    // getRtcmMessageStringCallback reads all of the characters as a null-terminated string
+    printf("RTCM 1033:\r\n");
 
+    // getRtcmDataFieldDescription returns the text description of a data field, e.g. "Reference Station ID" for DF003.
+    // (The descriptions come from pyrtcm. They are empty strings if SFE_SEPTENTRIO_GNSS_EXCLUDE_RTCM_DESCRIPTIONS is defined)
+
+    // getRtcmMessageFieldCallback returns an rtcmAnyType. .raw is the raw (unscaled) value
     uint16_t stationID = (uint16_t)myGNSS.getRtcmMessageFieldCallback(msg, "DF003").raw;
-    printf("RTCM 1033: Station ID (DF003): %u\r\n", stationID);
+    printf("  %s (DF003): %u\r\n", myGNSS.getRtcmDataFieldDescription("DF003"), stationID);
 
+    // The descriptor, version and serial number fields are strings: one character per data field.
+    // getRtcmMessageStringCallback reads all of the characters as a null-terminated string
+    const char *stringFields[] = {"DF030", "DF033", "DF230", "DF232"};
     char str[40];
 
-    myGNSS.getRtcmMessageStringCallback(msg, "DF030", str, sizeof(str));
-    printf("  Antenna Descriptor (DF030): %s\r\n", str);
-
-    myGNSS.getRtcmMessageStringCallback(msg, "DF033", str, sizeof(str));
-    printf("  Antenna Serial Number (DF033): %s\r\n", str);
-
-    myGNSS.getRtcmMessageStringCallback(msg, "DF230", str, sizeof(str));
-    printf("  Receiver Firmware Version (DF230): %s\r\n", str);
-
-    myGNSS.getRtcmMessageStringCallback(msg, "DF232", str, sizeof(str));
-    printf("  Receiver Serial Number (DF232): %s\r\n", str);
+    for (const char *field : stringFields)
+    {
+        myGNSS.getRtcmMessageStringCallback(msg, field, str, sizeof(str));
+        printf("  %s (%s): %s\r\n", myGNSS.getRtcmDataFieldDescription(field), field, str);
+    }
 }
 
 extern "C" void app_main(void)

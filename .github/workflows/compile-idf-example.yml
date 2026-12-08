@@ -38,11 +38,14 @@ jobs:
           - PeriodicExample1_PVTGeodetic
           - PeriodicExample2_PVTCartesian
           - PeriodicExample3_ReceiverTime
-          - CallbackExample1NMEA_GGA
+          - CallbackExample1_NMEA_GGA
           - CallbackExample2_PVTGeodetic
           - CallbackExample3_RTCM3_1033
           - DataloggingExample1_NMEA_GGA_Internal
           - DataloggingExample2_NMEA_GGA_External
+          - DataloggingExample3_PVTGeodetic_Internal
+          - DataloggingExample4_PVTGeodetic_External
+          - DataloggingExample5_RTCM_for_PPP
           - NTRIPExample1_NTRIPClient
 
     steps:

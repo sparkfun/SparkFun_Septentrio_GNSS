@@ -1,0 +1,46 @@
+menu "Example Configuration"
+
+    config EXAMPLE_UART_PORT_NUM
+        int "UART port number"
+        range 1 2
+        default 1
+        help
+            The UART connected to the GNSS module. (UART0 is usually the console.)
+
+    config EXAMPLE_UART_BAUD_RATE
+        int "UART baud rate"
+        default 115200
+        help
+            The mosaic COM ports default to 115200 baud.
+
+    config EXAMPLE_UART_TX_GPIO
+        int "UART TX GPIO (connect to GNSS RX)"
+        range 0 63
+        default 17
+
+    config EXAMPLE_UART_RX_GPIO
+        int "UART RX GPIO (connect to GNSS TX)"
+        range 0 63
+        default 16
+
+    config EXAMPLE_SD_MOSI_GPIO
+        int "SD card SPI MOSI GPIO"
+        range 0 63
+        default 23
+
+    config EXAMPLE_SD_MISO_GPIO
+        int "SD card SPI MISO GPIO"
+        range 0 63
+        default 19
+
+    config EXAMPLE_SD_SCK_GPIO
+        int "SD card SPI SCK GPIO"
+        range 0 63
+        default 18
+
+    config EXAMPLE_SD_CS_GPIO
+        int "SD card SPI CS GPIO"
+        range 0 63
+        default 5
+
+endmenu

@@ -65,3 +65,22 @@ contain the credentials, so don't share the binaries in `test_logs`. NTRIPExampl
 The two Dockerfiles work as before when no secret is given (e.g. from the `.bat` files). The script exits with 1 if any example fails, so it can be used in a script
 or a self-hosted CI runner.
 
+
+## Log file integrity checker: `GNSS_Log_Integrity_Checker.py`
+
+Checks the integrity of a GNSS log file - e.g. one written by the datalogging examples - which can contain any mix of
+u-blox UBX, Septentrio SBF, Unicore binary, Unicore ASCII, NMEA and RTCM v3. Every message's checksum / CRC is checked. When
+sync is lost, the checker rewinds to the byte after the start of the failed message and searches from there, so a valid
+message is never skipped. It reports the message types and totals for each protocol, and can write a repaired file which
+contains only the valid messages. Based on `UBX_Integrity_Checker.py` from the SparkFun u-blox GNSS v4 library.
+
+```
+python GNSS_Log_Integrity_Checker.py pvt_log.sbf
+python GNSS_Log_Integrity_Checker.py PVT_GEO.sbf -r PVT_GEO_repaired.sbf    # Also write a repaired file
+python GNSS_Log_Integrity_Checker.py --help
+```
+
+Unicore ASCII (`#`) messages can have an 8-digit CRC-32 (e.g. `#VERSIONA`) or a 2-digit NMEA-style checksum (e.g. `#MODE`). The
+Unicore UM980 includes the `#` or `$` in some 2-digit checksums - e.g. its `#MODE` messages and `$command,...,response: OK` replies -
+so these are accepted with or without the start character, and counted in the report. Unicore abbreviated ASCII has no CRC, so it
+cannot be checked.

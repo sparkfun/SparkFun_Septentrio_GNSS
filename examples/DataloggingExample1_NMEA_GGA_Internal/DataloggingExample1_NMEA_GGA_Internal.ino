@@ -15,7 +15,8 @@
  * sentences are written to gga_log.nma. startInternalLogging() enables NMEA output to DSK1.
  *
  * While logging, the example polls the DiskStatus block (block number 4059) once per second and prints the disk
- * status and usage. Press any key to stop logging.
+ * status and usage. "writing" (the DISK_ACTIVITY bit) shows that data is being written to the disk once per second.
+ * Press any key to stop logging.
  *
  * The SparkFun mosaic-X5 and mosaic-T breakouts have a microSD socket. The SparkFun mosaic-G5 P3 breakout has an SD
  * socket. The card must be formatted FAT32.
@@ -137,9 +138,10 @@ void loop()
       Serial.print(disk + 1);
       Serial.print(": ");
       Serial.print((status.U1 & 0x01) ? "mounted" : "not mounted"); // Bit 0: DISK_MOUNTED
-      Serial.print((status.U1 & 0x08) ? ", logging" : ", not logging"); // Bit 3: LOGGING_ENABLED
-      if (status.U1 & 0x04) // Bit 2: DISK_ACTIVITY
+      if (status.U1 & 0x04) // Bit 2: DISK_ACTIVITY - set for one second each time data is written to the disk
         Serial.print(", writing");
+      if (status.U1 & 0x08) // Bit 3: LOGGING_ENABLED - set while a file is open. (The file may be closed between writes)
+        Serial.print(", file open");
       if (status.U1 & 0x02) // Bit 1: DISK_FULL
         Serial.print(", FULL");
 

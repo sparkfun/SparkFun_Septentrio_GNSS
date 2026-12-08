@@ -57,6 +57,8 @@ uint8_t *myBuffer;           // Use myBuffer to hold the data while we write it 
 unsigned long lastPrint; // Record when the last Serial print took place
 unsigned long bytesWritten = 0; // Count the bytes written to the SD card
 
+const char *fileName = "/NMEA_GGA.txt"; // The name of the log file
+
 // Return true if a key has been pressed
 bool keyPressed()
 {
@@ -96,7 +98,7 @@ void setup()
   }
   Serial.println("SD card initialized.");
 
-  myFile = SD.open("/NMEA_GGA.txt", FILE_WRITE); // Create the log file. (On ESP32, an existing file is overwritten)
+  myFile = SD.open(fileName, FILE_WRITE); // Create the log file. (On ESP32, an existing file is overwritten)
   if (!myFile)
   {
     Serial.println("Failed to create the log file! Freezing...");
@@ -133,7 +135,9 @@ void setup()
 
   myBuffer = new uint8_t[sdWriteSize]; // Create our own buffer to hold the data while we write it to SD card
 
-  Serial.println("Logging GGA to the SD card. Press any key to stop logging.");
+  Serial.print("Logging GGA to the SD card (");
+  Serial.print(fileName);
+  Serial.println("). Press any key to stop logging.");
 
   lastPrint = millis(); // Initialize lastPrint
 }
@@ -195,7 +199,9 @@ void loop()
 
     Serial.print("Logging stopped. ");
     Serial.print(bytesWritten);
-    Serial.println(" bytes written. Freezing...");
+    Serial.print(" bytes written to ");
+    Serial.print(fileName);
+    Serial.println(". Freezing...");
     while (1)
       ;
   }

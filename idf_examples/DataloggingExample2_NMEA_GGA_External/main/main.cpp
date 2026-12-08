@@ -159,7 +159,7 @@ extern "C" void app_main(void)
             vTaskDelay(pdMS_TO_TICKS(1000));
     }
 
-    printf("Logging GGA to the SD card. Press any key to stop logging.\r\n");
+    printf("Logging GGA to the SD card (%s). Press any key to stop logging.\r\n", fileName);
 
     int64_t lastPrint = esp_timer_get_time(); // Record when the last print took place (microseconds)
     unsigned long bytesWritten = 0;           // Count the bytes written to the SD card
@@ -213,7 +213,7 @@ extern "C" void app_main(void)
 
             myGNSS.logNMEA("GGA", SEPT_INTERVAL_OFF, false); // Stop the GGA output and logging
 
-            printf("Logging stopped. %lu bytes written. Freezing...\r\n", bytesWritten);
+            printf("Logging stopped. %lu bytes written to %s. Freezing...\r\n", bytesWritten, fileName);
             while (true)
                 vTaskDelay(pdMS_TO_TICKS(1000));
         }

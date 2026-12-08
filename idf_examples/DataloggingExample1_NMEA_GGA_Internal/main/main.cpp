@@ -17,7 +17,8 @@
  * sentences are written to gga_log.nma. startInternalLogging() enables NMEA output to DSK1.
  *
  * While logging, the example polls the DiskStatus block (block number 4059) once per second and prints the disk
- * status and usage. Press any key to stop logging.
+ * status and usage. "writing" (the DISK_ACTIVITY bit) shows that data is being written to the disk once per second.
+ * Press any key to stop logging.
  *
  * The SparkFun mosaic-X5 and mosaic-T breakouts have a microSD socket. The SparkFun mosaic-G5 P3 breakout has an SD
  * socket. The card must be formatted FAT32.
@@ -142,10 +143,10 @@ extern "C" void app_main(void)
                 myGNSS.getSBFsubBlockField("DiskStatus", disk, "Error", &error);
 
                 printf("DSK%u: %s%s%s%s", disk + 1,
-                       (status.U1 & 0x01) ? "mounted" : "not mounted",       // Bit 0: DISK_MOUNTED
-                       (status.U1 & 0x08) ? ", logging" : ", not logging",   // Bit 3: LOGGING_ENABLED
-                       (status.U1 & 0x04) ? ", writing" : "",                // Bit 2: DISK_ACTIVITY
-                       (status.U1 & 0x02) ? ", FULL" : "");                  // Bit 1: DISK_FULL
+                       (status.U1 & 0x01) ? "mounted" : "not mounted", // Bit 0: DISK_MOUNTED
+                       (status.U1 & 0x04) ? ", writing" : "",          // Bit 2: DISK_ACTIVITY - set for one second each time data is written to the disk
+                       (status.U1 & 0x08) ? ", file open" : "",        // Bit 3: LOGGING_ENABLED - set while a file is open. (The file may be closed between writes)
+                       (status.U1 & 0x02) ? ", FULL" : "");            // Bit 1: DISK_FULL
 
                 if (!((usageMSB.U2 == 65535) && (usageLSB.U4 == 4294967295UL))) // Check the usage is valid
                 {

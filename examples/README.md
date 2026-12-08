@@ -36,9 +36,9 @@ The receiver keeps its SBF and NMEA Stream settings when the microcontroller res
 
 | Example | Message | Fields read |
 | --- | --- | --- |
-| CallbackExample1NMEA_GGA | NMEA GGA, added to an NMEA Stream with `setAutoNMEAcallbackPtr("GGA", SEPT_INTERVAL_SEC1, &printGGA)` | `getNmeaMessageFieldCallback()`: `time`, `lat`, `NS`, `lon`, `EW`, `alt` |
+| CallbackExample1_NMEA_GGA | NMEA GGA, added to an NMEA Stream with `setAutoNMEAcallbackPtr("GGA", SEPT_INTERVAL_SEC1, &printGGA)` | `getNmeaMessageFieldCallback()`: `time`, `lat`, `NS`, `lon`, `EW`, `alt` |
 | CallbackExample2_PVTGeodetic | SBF PVTGeodetic (4007), added to a Stream with `setAutoSBFcallbackPtr("PVTGeodetic", SEPT_INTERVAL_SEC1, &printPVT)` | `getSbfMessageFieldCallback()`: `TOW` (as `.U4`), `WNc`, `Mode`, `Error`, `Latitude`, `Longitude` (radians), `Height`, `Undulation` |
-| CallbackExample3_RTCM3_1033 | RTCM3 1033, every 5 seconds: `setRTCMv3Interval("RTCM1033", 5.0)`, `setRTCMv3Output(nullptr, "RTCM1033")`, `setDataInOut(<Cd>, "", "+RTCMv3")`, `setRTCMcallbackPtr(1033, &printRTCM1033)`. Rover mode by default; set `useStaticMode` to `true` for Static (base) mode | `getRtcmMessageFieldCallback()`: `DF003`. `getRtcmMessageStringCallback()`: `DF030`, `DF033`, `DF230`, `DF232` |
+| CallbackExample3_RTCM3_1033 | RTCM3 1033, every 5 seconds: `setRTCMv3Interval("RTCM1033", 5.0)`, `setRTCMv3Output(nullptr, "RTCM1033")`, `setDataInOut(<Cd>, "", "+RTCMv3")`, `setRTCMcallbackPtr(1033, &printRTCM1033)`. Rover mode by default; set `useStaticMode` to `true` for Static (base) mode | `getRtcmMessageFieldCallback()`: `DF003`. `getRtcmMessageStringCallback()`: `DF030`, `DF033`, `DF230`, `DF232`. Each field is labelled with its description from `getRtcmDataFieldDescription()` |
 
 ## Datalogging
 
@@ -46,6 +46,9 @@ The receiver keeps its SBF and NMEA Stream settings when the microcontroller res
 | --- | --- | --- |
 | DataloggingExample1_NMEA_GGA_Internal | NMEA GGA, logged to the mosaic's own SD card (DSK1) with `logNMEA("GGA", SEPT_INTERVAL_SEC1, true, SEPT_LOG_INTERNAL)` | The data is written to `gga_log.nma` by the receiver itself (`setInternalLogFileNaming()`, `startInternalLogging()`). The DiskStatus block (4059) is polled once per second to show the disk status and usage: `getSBFsubBlockCount()`, `getSBFsubBlockField()`. Press any key to stop logging |
 | DataloggingExample2_NMEA_GGA_External | NMEA GGA, logged to an SD card on the microcontroller with `logNMEA("GGA", SEPT_INTERVAL_SEC1)` | Each GGA is copied into the library's file buffer (`setFileBufferSize()`), then written to `NMEA_GGA.txt` in blocks of 512 bytes (`fileBufferAvailable()`, `extractFileBufferData()`, `getMaxFileBufferAvail()`). Uses the microSD socket on the Thing Plus (CS GPIO5). Press any key to stop logging |
+| DataloggingExample3_PVTGeodetic_Internal | SBF PVTGeodetic (4007), logged to the mosaic's own SD card (DSK1) with `logSBF("PVTGeodetic", SEPT_INTERVAL_SEC1, true, SEPT_LOG_INTERNAL)` | As DataloggingExample1, for SBF: the data is written to `pvt_log.sbf` (`startInternalLogging(true, false)`). Open the file with Septentrio's RxTools (e.g. SBF Converter) |
+| DataloggingExample4_PVTGeodetic_External | SBF PVTGeodetic (4007), logged to an SD card on the microcontroller with `logSBF("PVTGeodetic", SEPT_INTERVAL_SEC1)` | As DataloggingExample2, for SBF: each complete block (header, data and CRC) is copied into the file buffer and written to `PVT_GEO.sbf`. Open the file with Septentrio's RxTools (e.g. SBF Converter) |
+| DataloggingExample5_RTCM_for_PPP | RTCM v3 for Precise Point Positioning: MSM4 1074, 1084, 1094, 1104, 1114, 1124, 1134 and ephemerides 1019, 1020, 1042, 1046, every 30 seconds by default, logged to an SD card on the microcontroller: `setRTCMv3Interval("MSM4", 30.0)`, `setRTCMv3Output(nullptr, "RTCM1074+...")`, `setDataInOut(<Cd>, "", "+RTCMv3")`, `logRTCMv3(1074)` ... | As DataloggingExample2, for RTCM v3: each complete frame is copied into the file buffer and written to `PPP_RTCM.rtcm3`. Convert the file to RINEX (e.g. with RTKLIB convbin) for post-processing with NRCan CSRS-PPP. The antenna must be static |
 
 ## NTRIP
 
