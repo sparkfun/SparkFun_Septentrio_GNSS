@@ -3,9 +3,6 @@
 An Arduino and ESP-IDF library for the Septentrio **mosaic** family of GNSS modules - primarily the **mosaic-G5** - using the
 Septentrio Binary Format (SBF), NMEA 0183 and RTCM v3, over a UART (Serial) connection.
 
-> **Status: work in progress.** The library core, all SBF blocks, NMEA and RTCM support are complete and pass the desktop
-> unit tests in [test](test). All fifteen Arduino and ESP-IDF examples are written; DataloggingExample3, 4 and 5 are still to be tested on hardware.
-
 <table class="table table-hover table-striped table-bordered">
   <tr align="center">
    <td><a href="https://www.sparkfun.com/sparkfun-allband-gnss-rtk-breakout-mosaic-g5-p3.html"><img src="img/29208-mosaic-G5-P3.jpg"></a></td>
