@@ -46,6 +46,7 @@ examples:
   - path: idf_examples/CallbackExample1_NMEA_GGA
   - path: idf_examples/CallbackExample2_PVTGeodetic
   - path: idf_examples/CallbackExample3_RTCM3_1033
+  - path: idf_examples/CallbackExample4_DualAntenna
   - path: idf_examples/DataloggingExample1_NMEA_GGA_Internal
   - path: idf_examples/DataloggingExample2_NMEA_GGA_External
   - path: idf_examples/DataloggingExample3_PVTGeodetic_Internal

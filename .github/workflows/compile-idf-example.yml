@@ -41,6 +41,7 @@ jobs:
           - CallbackExample1_NMEA_GGA
           - CallbackExample2_PVTGeodetic
           - CallbackExample3_RTCM3_1033
+          - CallbackExample4_DualAntenna
           - DataloggingExample1_NMEA_GGA_Internal
           - DataloggingExample2_NMEA_GGA_External
           - DataloggingExample3_PVTGeodetic_Internal

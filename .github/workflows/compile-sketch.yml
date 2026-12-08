@@ -115,6 +115,7 @@ jobs:
             - examples/CallbackExample1_NMEA_GGA
             - examples/CallbackExample2_PVTGeodetic
             - examples/CallbackExample3_RTCM3_1033
+            - examples/CallbackExample4_DualAntenna
             - examples/DataloggingExample1_NMEA_GGA_Internal
             - examples/DataloggingExample2_NMEA_GGA_External
             - examples/DataloggingExample3_PVTGeodetic_Internal

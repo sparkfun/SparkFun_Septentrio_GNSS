@@ -17,6 +17,7 @@ Hardware:
   Thing Plus C connected by USB. The mosaic COM1 connected to the Thing Plus UART (GNSS TX to GPIO16; GNSS RX to GPIO17)
   A GNSS antenna with a clear view of the sky - otherwise the examples run, but report "No PVT solution"
   DataloggingExample1 and 3: an SD card in the mosaic breakout. DataloggingExample2 and 4: a microSD card in the Thing Plus
+  CallbackExample4: a dual-antenna mosaic-G5 P6 with two antennas. Only tested when named with --examples
   NTRIPExample1: your WiFi and NTRIP caster credentials in test_secrets.h in the repo root (or use --secrets).
                  test_secrets.h is created from the committed template, test_secrets_template.h, if it does not exist. test_secrets.h is git-ignored and Docker-ignored: it is passed to the build with
                  docker build --secret, so it is not stored in the Docker image, and the example's secrets.h keeps its
@@ -108,6 +109,14 @@ EXAMPLES = {
                'no RTCM 1033 received: try useStaticMode = true (Static / base mode)'),
               (r'Receiver Firmware Version \(DF230\): \S', 1, 'DF230 (firmware version) is empty')],
         cadence=(r'^RTCM 1033:', 5.0)),
+    'CallbackExample4_DualAntenna': dict(
+        # Needs a dual-antenna mosaic-G5 P6: only tested when named with --examples. The first run may reset the
+        # receiver (setFrontendMode needs a reset), so allow time for that
+        hardware='a dual-antenna mosaic-G5 P6 with two antennas',
+        duration=60, require=[(r'^TOW: \d+ WNc: \d+ Mode: \d', 10)],
+        warn=[(r'Mode: [1-4] ', 1, 'no attitude solution: are both antennas connected, with a clear view of the sky?'),
+              (r'^Aux1 baseline: \d', 1, 'no Aux1 baseline (AuxAntPositions): is the Aux1 antenna connected?')],
+        cadence=(r'^TOW: ', 1.0)),
     'DataloggingExample1_NMEA_GGA_Internal': dict(
         duration=40, actions=[(32, 'x')],
         # "writing" is the DISK_ACTIVITY bit: set for one second each time data is written. (On the mosaic-G5,
@@ -472,7 +481,8 @@ def main():
 
     if a.list:
         for name, cfg in EXAMPLES.items():
-            log('%s: %ds%s' % (name, cfg['duration'], '  (needs NTRIP credentials: test_secrets.h)' if cfg.get('needs_secrets') else ''))
+            log('%s: %ds%s%s' % (name, cfg['duration'], '  (needs NTRIP credentials: test_secrets.h)' if cfg.get('needs_secrets') else '',
+                                 '  (needs %s: only tested when named with --examples)' % cfg['hardware'] if cfg.get('hardware') else ''))
             for p, n in cfg.get('require', []):
                 log('    require >= %d  /%s/' % (n, p))
             for p, n, h in cfg.get('warn', []):
@@ -480,7 +490,8 @@ def main():
         return 0
 
     platforms = PLATFORMS if a.platform == 'both' else [a.platform]
-    examples = a.examples or list(EXAMPLES)
+    # Examples which need special hardware are only tested when named with --examples
+    examples = a.examples or [e for e in EXAMPLES if not EXAMPLES[e].get('hardware')]
     for e in examples:
         if e not in EXAMPLES:
             sys.exit('Unknown example: %s. Use --list' % e)

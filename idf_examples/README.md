@@ -52,6 +52,7 @@ Like the Arduino examples, each example calls `clearStreams()` straight after `b
 | CallbackExample1_NMEA_GGA | NMEA GGA, `setAutoNMEAcallbackPtr()` | `time`, `lat`, `NS`, `lon`, `EW`, `alt` (as `std::string`) |
 | CallbackExample2_PVTGeodetic | SBF PVTGeodetic (4007), `setAutoSBFcallbackPtr()` | `TOW`, `WNc`, `Mode`, `Error`, `Latitude`, `Longitude`, `Height`, `Undulation` |
 | CallbackExample3_RTCM3_1033 | RTCM3 1033, every 5 seconds, `setRTCMcallbackPtr()` | `DF003`, `DF030`, `DF033`, `DF230`, `DF232`, labelled with `getRtcmDataFieldDescription()` |
+| CallbackExample4_DualAntenna | AttEuler (5938) once per second, `setAutoSBFcallbackPtr()`. Dual-antenna attitude: `setFrontendMode, DualAnt`, `setAttitudeOffset, 0.0, 0.0`, `setGNSSAttitude, MultiAntenna, Fixed` | `TOW`, `WNc`, `Mode` (as text), `Info`, `Heading`, `Pitch`, `Roll`. Also AuxAntPositions (5942): the Aux1 baseline (East, North, Up and length). Needs a dual-antenna mosaic-G5 P6 and two antennas |
 
 ## Datalogging
 
