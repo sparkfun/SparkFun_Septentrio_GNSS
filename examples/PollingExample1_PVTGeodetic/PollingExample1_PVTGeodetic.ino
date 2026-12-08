@@ -32,7 +32,18 @@
 
 SFE_SEPTENTRIO_GNSS myGNSS;
 
-#define mySerial Serial1 // Use Serial1 to connect to the GNSS module. Change this if required
+// Use Serial1 to connect to the GNSS module. Change this if required
+#if defined(ARDUINO_ARCH_STM32) && !defined(HAVE_HWSERIAL1)
+  // STM32duino only creates the generic 'Serial' by default. Create a serial port on USART1 (default pins for your board)
+  #if defined(STM32_CORE_VERSION_MAJOR) && (STM32_CORE_VERSION_MAJOR >= 3)
+    Uart mySerialPort(USART1);           // STM32duino v3: Uart
+  #else
+    HardwareSerial mySerialPort(USART1); // STM32duino v2: HardwareSerial
+  #endif
+  #define mySerial mySerialPort
+#else
+  #define mySerial Serial1
+#endif
 
 // Thing Plus - ESP32 WROOM (USB-C) UART pins. Change these if required
 const int serialRX = 16; // Connect to GNSS TX
