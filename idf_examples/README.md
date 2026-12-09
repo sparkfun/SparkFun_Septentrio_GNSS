@@ -63,6 +63,7 @@ Like the Arduino examples, each example calls `clearStreams()` straight after `b
 | DataloggingExample3_PVTGeodetic_Internal | SBF PVTGeodetic (4007), logged to the mosaic's own SD card (DSK1) | As the Arduino example. The file is `pvt_log.sbf` |
 | DataloggingExample4_PVTGeodetic_External | SBF PVTGeodetic (4007), logged to an SD card on the ESP32 | As DataloggingExample2. The file is `/sdcard/PVT_GEO.SBF` |
 | DataloggingExample5_RTCM_for_PPP | RTCM v3 for Precise Point Positioning (MSM4 and ephemerides, every 30 seconds by default), logged to an SD card on the ESP32 | As DataloggingExample2. The file is `/sdcard/PPP_RTCM.rtcm3` (long file names are enabled in `sdkconfig.defaults`). Convert it to RINEX (e.g. with RTKLIB convbin) for NRCan CSRS-PPP |
+| SundriesExample1_PPS2_EVENT | PPS2 at 1 Hz with a 100 ms pulse (`setPPS2Parameters`); ExtEvent (5924) OnChange, `setAutoSBFcallbackPtr()` | `TOW`, `WNc`, `Source`, `Polarity` and the event time `TOW/1000 + Offset - RxClkBias` (%.9f s). Needs a mosaic-G5 (P3 or P6), with PPS2 connected to EVENTA or EVENTB |
 
 ## NTRIP
 

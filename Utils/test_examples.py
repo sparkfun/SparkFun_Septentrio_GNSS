@@ -153,6 +153,12 @@ EXAMPLES = {
         value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
         warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written: does the antenna see satellites?')],
         cadence=(r'^Bytes written to SD: ', 1.0)),
+    'SundriesExample1_PPS2_EVENT': dict(
+        # Needs a wire from PPS2 to EVENTA or EVENTB: only tested when named with --examples
+        hardware='a mosaic-G5 with PPS2 connected to EVENTA or EVENTB',
+        duration=30, require=[(r'Waiting for events', 1), (r'^TOW: \d+ WNc: \d+ Source: Event[AB] Polarity: Rising Edge', 10)],
+        warn=[(r'Event time: \d+\.\d{9} s', 10, 'no valid event time: is there a PVT solution?')],
+        cadence=(r'^TOW: ', 1.0)),
     'NTRIPExample1_NTRIPClient': dict(
         duration=180, actions=[(170, 'x')], needs_secrets=True,
         require=[(r'WiFi connected with IP', 1), (r'Connected to the NTRIP caster!', 1), (r'Pushed \d+ RTCM bytes', 20),

@@ -23,6 +23,7 @@ files:
   exclude:
     - "examples/**/*"  # Arduino examples. The ESP-IDF examples are in idf_examples
     - "docs/**/*"
+    - "img/**/*"       # README product images: the README links them from GitHub
     - "Utils/**/*"
     - "test/**/*"
     - "AGENTS/**/*"
@@ -52,4 +53,5 @@ examples:
   - path: idf_examples/DataloggingExample3_PVTGeodetic_Internal
   - path: idf_examples/DataloggingExample4_PVTGeodetic_External
   - path: idf_examples/DataloggingExample5_RTCM_for_PPP
+  - path: idf_examples/SundriesExample1_PPS2_EVENT
   - path: idf_examples/NTRIPExample1_NTRIPClient

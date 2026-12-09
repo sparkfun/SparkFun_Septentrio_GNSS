@@ -47,6 +47,7 @@ jobs:
           - DataloggingExample3_PVTGeodetic_Internal
           - DataloggingExample4_PVTGeodetic_External
           - DataloggingExample5_RTCM_for_PPP
+          - SundriesExample1_PPS2_EVENT
           - NTRIPExample1_NTRIPClient
 
     steps:

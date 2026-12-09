@@ -121,6 +121,7 @@ jobs:
             - examples/DataloggingExample3_PVTGeodetic_Internal
             - examples/DataloggingExample4_PVTGeodetic_External
             - examples/DataloggingExample5_RTCM_for_PPP
+            - examples/SundriesExample1_PPS2_EVENT
             ${{ matrix.board.esp32 && '- examples/NTRIPExample1_NTRIPClient' || '' }}
           enable-warnings-report: true
           enable-deltas-report: false
