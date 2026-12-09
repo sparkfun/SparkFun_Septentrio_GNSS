@@ -17,7 +17,16 @@
  * must be called before begin(). The application extracts the data from the file buffer with extractFileBufferData()
  * and writes it to the SD card in blocks of 512 bytes. The file is called NMEA_GGA.TXT.
  *
+ * Before logging starts, the application polls the ReceiverTime block (getReceiverTime) until the UTC date and time are valid
+ * and the receiver time is fully synchronized (SyncLevel bits 0-2 set). It then sets the ESP32 clock to UTC, so the log
+ * file gets the correct (UTC) creation and modification times. The log file is only created after the clock is set.
+ *
+ * The log file is flushed to the SD card once a minute (see flushInterval), so a reset or power loss loses at most the
+ * last minute of data - and the file size and modification time on the card stay up to date.
+ *
  * Press any key to stop logging. Any data left in the file buffer is written to the card, and the file is closed.
+ * Note: opening the serial monitor resets the ESP32. The application then starts again and overwrites the log file. So press a
+ * key in the same serial monitor session to stop logging, before removing the SD card.
  *
  * Feel like supporting open source hardware?
  * Buy a board from SparkFun!
@@ -36,6 +45,10 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>   // setenv
+#include <time.h>     // tzset
+#include <unistd.h>   // fsync
+#include <sys/time.h> // settimeofday
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_err.h"
@@ -54,6 +67,7 @@ static const char *mountPoint = "/sdcard";
 static const char *fileName = "/sdcard/NMEA_GGA.TXT"; // FAT 8.3 file name
 
 #define sdWriteSize 512      // Write data to the SD card in blocks of 512 bytes
+#define flushInterval 60000000LL // Flush the log file to the SD card once per minute (microseconds)
 #define fileBufferSize 16384 // Allocate 16KBytes of RAM for the library's file buffer
 static uint8_t myBuffer[sdWriteSize]; // Use myBuffer to hold the data while we write it to SD card
 
@@ -112,14 +126,6 @@ extern "C" void app_main(void)
     }
     printf("SD card initialized.\r\n");
 
-    FILE *myFile = fopen(fileName, "w"); // Create the log file. An existing file is overwritten
-    if (myFile == NULL)
-    {
-        printf("Failed to create the log file! Freezing...\r\n");
-        while (true)
-            vTaskDelay(pdMS_TO_TICKS(1000));
-    }
-
     myGNSS.setFileBufferSize(fileBufferSize); // setFileBufferSize must be called _before_ .begin
 
     // Configure the UART. The mosaic COM ports default to 115200 baud. Change this in menuconfig if required
@@ -150,6 +156,37 @@ extern "C" void app_main(void)
     // Comment this line out if you have set up Streams on this connection which you want to keep.
     myGNSS.clearStreams();
 
+    // Poll the ReceiverTime block until the UTC date and time are valid, and the receiver time is fully synchronized.
+    // getReceiverTime() returns true when the block arrives - at the receiver's next PVT epoch: up to one second
+    printf("Waiting for valid UTC time from the GNSS...\r\n");
+    while (true)
+    {
+        if ((myGNSS.getReceiverTime() == true) && myGNSS.getDateValid() && myGNSS.getTimeValid() &&
+            ((myGNSS.getSyncLevel() & 0x07) == 0x07)) // SyncLevel bits 0-2 (WNSET, TOWSET, FINETIME): full synchronization
+            break;
+        printf("UTC time not yet valid. Retrying...\r\n");
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+
+    printf("GNSS UTC time: %04d-%02d-%02d %02d:%02d:%02d\r\n", myGNSS.getYear(), myGNSS.getMonth(), myGNSS.getDay(),
+           myGNSS.getHour(), myGNSS.getMinute(), myGNSS.getSecond());
+
+    // Set the ESP32 clock to UTC, so the log file gets the correct creation and modification times.
+    // The FAT file times are local time: setting TZ to UTC0 makes local time = UTC
+    setenv("TZ", "UTC0", 1);
+    tzset();
+    struct timeval now = {(time_t)myGNSS.getUnixEpoch(), 0}; // Seconds since 1970-01-01 00:00:00 UTC
+    settimeofday(&now, NULL);
+    printf("ESP32 clock set to UTC\r\n");
+
+    FILE *myFile = fopen(fileName, "w"); // Create the log file. An existing file is overwritten
+    if (myFile == NULL)
+    {
+        printf("Failed to create the log file! Freezing...\r\n");
+        while (true)
+            vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+
     // Add GGA to an NMEA Stream on our connection, at an interval of one second.
     // Copy each GGA sentence into the file buffer
     if (myGNSS.logNMEA("GGA", SEPT_INTERVAL_SEC1) == false)
@@ -162,6 +199,7 @@ extern "C" void app_main(void)
     printf("Logging GGA to the SD card (%s). Press any key to stop logging.\r\n", fileName);
 
     int64_t lastPrint = esp_timer_get_time(); // Record when the last print took place (microseconds)
+    int64_t lastFlush = esp_timer_get_time(); // Record when the log file was last flushed (microseconds)
     unsigned long bytesWritten = 0;           // Count the bytes written to the SD card
 
     while (true)
@@ -176,6 +214,14 @@ extern "C" void app_main(void)
             bytesWritten += sdWriteSize;
 
             myGNSS.checkSeptentrio(); // Check for the arrival of new data and process it.
+        }
+
+        if ((esp_timer_get_time() - lastFlush) >= flushInterval) // Flush the log file once per minute
+        {
+            fflush(myFile);         // Write the stdio buffer to the file system
+            fsync(fileno(myFile)); // Write any cached data to the card, and update the file size and modification time
+            printf("Log file flushed to the SD card\r\n");
+            lastFlush = esp_timer_get_time(); // Update lastFlush
         }
 
         if ((esp_timer_get_time() - lastPrint) > 1000000) // Print the progress once per second

@@ -125,8 +125,10 @@ EXAMPLES = {
         warn=[(r'^DSK1: mounted.*Used: \d', 1, 'the disk usage was not reported')],
         cadence=(r'^DSK1: ', 1.0)),
     'DataloggingExample2_NMEA_GGA_External': dict(
-        duration=40, actions=[(32, 'x')],
-        require=[(r'SD card initialized', 1), (r'^Bytes written to SD: \d+', 20), (r'Logging stopped\. \d+ bytes written', 1)],
+        # Allow time for the GNSS to provide valid UTC time before logging starts
+        duration=60, actions=[(50, 'x')],
+        require=[(r'SD card initialized', 1), (r'ESP32 clock set to UTC', 1), (r'^Bytes written to SD: \d+', 20),
+                 (r'Logging stopped\. \d+ bytes written', 1)],
         value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
         warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written before the key press')],
         cadence=(r'^Bytes written to SD: ', 1.0)),
@@ -136,15 +138,17 @@ EXAMPLES = {
         warn=[(r'^DSK1: mounted.*Used: \d', 1, 'the disk usage was not reported')],
         cadence=(r'^DSK1: ', 1.0)),
     'DataloggingExample4_PVTGeodetic_External': dict(
-        duration=40, actions=[(32, 'x')],
-        require=[(r'SD card initialized', 1), (r'^Bytes written to SD: \d+', 20), (r'Logging stopped\. \d+ bytes written', 1)],
+        # Allow time for the GNSS to provide valid UTC time before logging starts
+        duration=60, actions=[(50, 'x')],
+        require=[(r'SD card initialized', 1), (r'ESP32 clock set to UTC', 1), (r'^Bytes written to SD: \d+', 20),
+                 (r'Logging stopped\. \d+ bytes written', 1)],
         value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
         warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written before the key press')],
         cadence=(r'^Bytes written to SD: ', 1.0)),
     'DataloggingExample5_RTCM_for_PPP': dict(
         # The RTCM messages are output every 30 seconds: run long enough for two MSM4 bursts
         duration=75, actions=[(70, 'x')],
-        require=[(r'SD card initialized', 1), (r'Logging RTCM to the SD card', 1), (r'^Bytes written to SD: \d+', 50),
+        require=[(r'SD card initialized', 1), (r'ESP32 clock set to UTC', 1), (r'Logging RTCM to the SD card', 1), (r'^Bytes written to SD: \d+', 50),
                  (r'Logging stopped\. \d+ bytes written', 1)],
         value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
         warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written: does the antenna see satellites?')],
