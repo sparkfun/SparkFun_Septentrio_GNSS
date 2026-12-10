@@ -159,6 +159,17 @@ EXAMPLES = {
         duration=30, require=[(r'Waiting for events', 1), (r'^TOW: \d+ WNc: \d+ Source: Event[AB] Polarity: Rising Edge', 10)],
         warn=[(r'Event time: \d+\.\d{9} s', 10, 'no valid event time: is there a PVT solution?')],
         cadence=(r'^TOW: ', 1.0)),
+    'SundriesExample2_IM19_IMU': dict(
+        # Needs a GNSS Flex Module (mosaic-G5 P3 with IM19), and NTRIP credentials: only tested when named with --examples
+        hardware='a GNSS Flex Module - mosaic-G5 P3 with IM19 - wired to Serial2 / UART2',
+        duration=180, actions=[(170, 'x')], needs_secrets=True,
+        require=[(r'IM19 configured', 1), (r'WiFi connected with IP', 1), (r'Connected to the NTRIP caster!', 1),
+                 (r'^UTC: \S* Lat: ', 50)],
+        warn_if=[(r'IM19 diagnostic: checksum error', 'IM19 $GPFMI checksum errors'),
+                 (r'^IM19: Error', 'the IM19 replied Error to a command')],
+        warn=[(r'IM19: OK', 10, 'the IM19 did not reply OK to the commands: check the TXD3 / RXD3 wiring'),
+              (r'SyncReady', 1, 'the IM19 is not synchronized with the PPS'),
+              (r'FInitOk', 1, 'the IM19 filter did not initialize: RTK Fixed is needed - then rock the pole')]),
     'NTRIPExample1_NTRIPClient': dict(
         duration=180, actions=[(170, 'x')], needs_secrets=True,
         require=[(r'WiFi connected with IP', 1), (r'Connected to the NTRIP caster!', 1), (r'Pushed \d+ RTCM bytes', 20),

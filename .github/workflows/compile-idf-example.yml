@@ -49,6 +49,7 @@ jobs:
           - DataloggingExample5_RTCM_for_PPP
           - SundriesExample1_PPS2_EVENT
           - NTRIPExample1_NTRIPClient
+          - SundriesExample2_IM19_IMU
 
     steps:
       # Check out into a folder called sparkfun_septentrio_gnss - the name of the component.

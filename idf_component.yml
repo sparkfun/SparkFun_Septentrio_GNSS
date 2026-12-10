@@ -55,3 +55,4 @@ examples:
   - path: idf_examples/DataloggingExample5_RTCM_for_PPP
   - path: idf_examples/SundriesExample1_PPS2_EVENT
   - path: idf_examples/NTRIPExample1_NTRIPClient
+  - path: idf_examples/SundriesExample2_IM19_IMU

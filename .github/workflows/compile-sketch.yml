@@ -28,6 +28,7 @@ jobs:
           # https://github.com/espressif/arduino-esp32/blob/master/boards.txt
           - fqbn: esp32:esp32:esp32
             esp32: true # NTRIPExample1_NTRIPClient needs an ESP32 (WiFi)
+            uarts3: true # SundriesExample2_IM19_IMU needs an ESP32 with three UARTs (Serial2). The S2 and C3 have two
             platforms: |
               - name: esp32:esp32
                 source-url: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
@@ -104,7 +105,7 @@ jobs:
           libraries: |
             - source-path: ./
             - name: SD
-          # NTRIPExample1_NTRIPClient is only compiled for the ESP32 boards
+          # NTRIPExample1_NTRIPClient is only compiled for the ESP32 boards (WiFi). SundriesExample2_IM19_IMU only for the ESP32 (three UARTs)
           sketch-paths: |
             - examples/PollingExample1_PVTGeodetic
             - examples/PollingExample2_PVTCartesian
@@ -123,6 +124,7 @@ jobs:
             - examples/DataloggingExample5_RTCM_for_PPP
             - examples/SundriesExample1_PPS2_EVENT
             ${{ matrix.board.esp32 && '- examples/NTRIPExample1_NTRIPClient' || '' }}
+            ${{ matrix.board.uarts3 && '- examples/SundriesExample2_IM19_IMU' || '' }}
           enable-warnings-report: true
           enable-deltas-report: false
           # verbose: true

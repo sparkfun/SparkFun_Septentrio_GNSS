@@ -481,6 +481,7 @@ int main()
   gnss.checkCallbacks();
   CHECK(sbfCallbacks >= 2 && ggaCallbacks >= 2);
 
+
   // ---- External logging
   gnss.clearFileBuffer();
   CHECK(gnss.logNMEA("GGA", SEPT_INTERVAL_SEC1, true, SEPT_LOG_EXTERNAL));
@@ -503,6 +504,68 @@ int main()
   std::vector<uint8_t> got(gnss.fileBufferAvailable());
   CHECK(gnss.extractFileBufferData(got.data(), (uint16_t)got.size()) == got.size());
   CHECK(got == expected);
+
+  // ---- NMEA sentence lengths: int16_t max byte count, and the per-message storage limit
+  CHECK(gnss.getMaxNMEAByteCount() == SFE_SEPTENTRIO_GNSS_MAX_NMEA_BYTE_COUNT);
+  gnss.setMaxNMEAByteCount(8);
+  CHECK(gnss.getMaxNMEAByteCount() == 16);
+  gnss.setMaxNMEAByteCount(2000);
+  CHECK(gnss.getMaxNMEAByteCount() == 1024);
+  {
+    auto ggaOfLength = [](size_t len) // Sentence length excluding CR LF
+    {
+      std::string head = "GPGGA,140000.00,5130.0000000,N,00006.0000000,W,4,10,0.8,45.0,M,47.0,M,1.0,0000,";
+      std::string s = nmea(head + std::string(len - head.size() - 4, 'X'));
+      return s;
+    };
+    auto sentLen = [](const std::string &s) { return s.size() - 2; };
+    std::string longGga = ggaOfLength(300);
+    CHECK(sentLen(longGga) == 300);
+
+    // Longer than the max byte count: discarded, not logged
+    gnss.setMaxNMEAByteCount(256);
+    gnss.checkCallbacks(); // Clear any GGA still queued from the logging test
+    int before = ggaCallbacks;
+    gnss.clearFileBuffer();
+    rx.emit(longGga);
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(gnss.fileBufferAvailable() == 0);
+    CHECK(ggaCallbacks == before);
+
+    // Within the max byte count (> 255): logged whole, but too long for the GGA storage - no callback
+    gnss.setMaxNMEAByteCount(400);
+    CHECK(gnss.getMaxNMEAByteCount() == 400);
+    gnss.clearFileBuffer();
+    rx.emit(longGga);
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(gnss.fileBufferAvailable() == longGga.size());
+    std::vector<uint8_t> logged(gnss.fileBufferAvailable());
+    gnss.extractFileBufferData(logged.data(), (uint16_t)logged.size());
+    CHECK(std::string(logged.begin(), logged.end()) == longGga);
+    CHECK(ggaCallbacks == before);
+
+    // The storage edge: NMEA_GGA_MAX_LENGTH - 1 bytes fits, NMEA_GGA_MAX_LENGTH does not
+    rx.emit(ggaOfLength(NMEA_GGA_MAX_LENGTH));
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(ggaCallbacks == before);
+    rx.emit(ggaOfLength(NMEA_GGA_MAX_LENGTH - 1));
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(ggaCallbacks == before + 1 && ggaTime == "140000.00");
+
+    // A short sentence after a long one: no stale tail (the last field is read up to the '*')
+    rx.emit(nmea("GPGGA,150000.00,5130.0000000,N,00006.0000000,W,4,10,0.8,45.0,M,47.0,M,1.0,0000"));
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(ggaCallbacks == before + 2 && ggaTime == "150000.00");
+    std::string station;
+    CHECK(gnss.getNMEAfield("GGA", "diffStation", station) && station == "0"); // Numeric field
+    gnss.setMaxNMEAByteCount(SFE_SEPTENTRIO_GNSS_MAX_NMEA_BYTE_COUNT);
+    gnss.clearFileBuffer();
+  }
 
   // ---- Internal logging: a DSK1 Stream
   CHECK(gnss.setInternalLogFileNaming("Incremental", "mylog"));
