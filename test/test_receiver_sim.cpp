@@ -166,6 +166,47 @@ static std::vector<uint8_t> makeRtcm1033(uint16_t station, const std::string &an
   return f;
 }
 
+// Bus-lock checking: when lockCheckEnabled is true, every bus access must happen while LockingGNSS holds its lock
+static bool lockCheckEnabled = false;
+static bool lockHeld = false;
+static int lockViolations = 0;
+static void checkLockHeld(void)
+{
+  if (lockCheckEnabled && !lockHeld)
+    lockViolations++;
+}
+
+// A subclass which overrides the bus-lock hooks, as an RTOS user would with a (non-recursive) mutex
+class LockingGNSS : public SFE_SEPTENTRIO_GNSS
+{
+public:
+  int creates = 0, locks = 0, unlocks = 0, deletes = 0, nested = 0, unbalanced = 0;
+  bool failLock = false;
+  bool createLock(void) override
+  {
+    creates++;
+    return true;
+  }
+  bool lock(void) override
+  {
+    if (failLock)
+      return false;
+    if (lockHeld)
+      nested++; // A non-recursive mutex would deadlock here
+    lockHeld = true;
+    locks++;
+    return true;
+  }
+  void unlock(void) override
+  {
+    if (!lockHeld)
+      unbalanced++;
+    lockHeld = false;
+    unlocks++;
+  }
+  void deleteLock(void) override { deletes++; }
+};
+
 class SimReceiver : public GNSSDeviceBus
 {
 public:
@@ -185,9 +226,14 @@ public:
     sbf[0].interval = "sec10";
   }
 
-  uint16_t available() { return (uint16_t)std::min<size_t>(out.size(), 0xFFFF); }
+  uint16_t available()
+  {
+    checkLockHeld();
+    return (uint16_t)std::min<size_t>(out.size(), 0xFFFF);
+  }
   uint16_t readBytes(uint8_t *d, uint16_t n)
   {
+    checkLockHeld();
     uint16_t i = 0;
     while ((i < n) && !out.empty())
     {
@@ -198,6 +244,7 @@ public:
   }
   uint16_t writeBytes(const uint8_t *d, uint16_t n)
   {
+    checkLockHeld();
     for (uint16_t i = 0; i < n; i++)
     {
       char c = (char)d[i];
@@ -434,6 +481,7 @@ int main()
   gnss.checkCallbacks();
   CHECK(sbfCallbacks >= 2 && ggaCallbacks >= 2);
 
+
   // ---- External logging
   gnss.clearFileBuffer();
   CHECK(gnss.logNMEA("GGA", SEPT_INTERVAL_SEC1, true, SEPT_LOG_EXTERNAL));
@@ -456,6 +504,68 @@ int main()
   std::vector<uint8_t> got(gnss.fileBufferAvailable());
   CHECK(gnss.extractFileBufferData(got.data(), (uint16_t)got.size()) == got.size());
   CHECK(got == expected);
+
+  // ---- NMEA sentence lengths: int16_t max byte count, and the per-message storage limit
+  CHECK(gnss.getMaxNMEAByteCount() == SFE_SEPTENTRIO_GNSS_MAX_NMEA_BYTE_COUNT);
+  gnss.setMaxNMEAByteCount(8);
+  CHECK(gnss.getMaxNMEAByteCount() == 16);
+  gnss.setMaxNMEAByteCount(2000);
+  CHECK(gnss.getMaxNMEAByteCount() == 1024);
+  {
+    auto ggaOfLength = [](size_t len) // Sentence length excluding CR LF
+    {
+      std::string head = "GPGGA,140000.00,5130.0000000,N,00006.0000000,W,4,10,0.8,45.0,M,47.0,M,1.0,0000,";
+      std::string s = nmea(head + std::string(len - head.size() - 4, 'X'));
+      return s;
+    };
+    auto sentLen = [](const std::string &s) { return s.size() - 2; };
+    std::string longGga = ggaOfLength(300);
+    CHECK(sentLen(longGga) == 300);
+
+    // Longer than the max byte count: discarded, not logged
+    gnss.setMaxNMEAByteCount(256);
+    gnss.checkCallbacks(); // Clear any GGA still queued from the logging test
+    int before = ggaCallbacks;
+    gnss.clearFileBuffer();
+    rx.emit(longGga);
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(gnss.fileBufferAvailable() == 0);
+    CHECK(ggaCallbacks == before);
+
+    // Within the max byte count (> 255): logged whole, but too long for the GGA storage - no callback
+    gnss.setMaxNMEAByteCount(400);
+    CHECK(gnss.getMaxNMEAByteCount() == 400);
+    gnss.clearFileBuffer();
+    rx.emit(longGga);
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(gnss.fileBufferAvailable() == longGga.size());
+    std::vector<uint8_t> logged(gnss.fileBufferAvailable());
+    gnss.extractFileBufferData(logged.data(), (uint16_t)logged.size());
+    CHECK(std::string(logged.begin(), logged.end()) == longGga);
+    CHECK(ggaCallbacks == before);
+
+    // The storage edge: NMEA_GGA_MAX_LENGTH - 1 bytes fits, NMEA_GGA_MAX_LENGTH does not
+    rx.emit(ggaOfLength(NMEA_GGA_MAX_LENGTH));
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(ggaCallbacks == before);
+    rx.emit(ggaOfLength(NMEA_GGA_MAX_LENGTH - 1));
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(ggaCallbacks == before + 1 && ggaTime == "140000.00");
+
+    // A short sentence after a long one: no stale tail (the last field is read up to the '*')
+    rx.emit(nmea("GPGGA,150000.00,5130.0000000,N,00006.0000000,W,4,10,0.8,45.0,M,47.0,M,1.0,0000"));
+    gnss.checkSeptentrio();
+    gnss.checkCallbacks();
+    CHECK(ggaCallbacks == before + 2 && ggaTime == "150000.00");
+    std::string station;
+    CHECK(gnss.getNMEAfield("GGA", "diffStation", station) && station == "0"); // Numeric field
+    gnss.setMaxNMEAByteCount(SFE_SEPTENTRIO_GNSS_MAX_NMEA_BYTE_COUNT);
+    gnss.clearFileBuffer();
+  }
 
   // ---- Internal logging: a DSK1 Stream
   CHECK(gnss.setInternalLogFileNaming("Incremental", "mylog"));
@@ -515,6 +625,42 @@ int main()
       CHECK(rx.sbf[i].cd != "DSK1" && rx.nmeaS[i].cd != "DSK1");
     CHECK(gnss2.setAutoSBF("PVTGeodetic", SEPT_INTERVAL_SEC1));
     CHECK(rx.commands.back() == "setSBFOutput, Stream1, COM1, PVTGeodetic, sec1");
+  }
+
+  // ---- Bus locking: createLock / lock / unlock / deleteLock
+  {
+    SimReceiver rx;
+    rx.stuffBeforeReply = true; // Periodic output interleaved with the replies
+    LockingGNSS lg;
+    lockCheckEnabled = true;
+    lockViolations = 0;
+    CHECK(lg.begin(rx, 200));
+    CHECK(lg.creates == 1);
+    CHECK(lg.getPVTGeodetic(200));                        // sendCommand + checkSeptentrio
+    CHECK(lg.setAutoSBF("PVTGeodetic", SEPT_INTERVAL_SEC1)); // Commands
+    for (int i = 0; i < 5; i++)
+      rx.emit(pvtGeodetic(345600000 + i * 1000, 40.0901, -105.1850, 1600.5));
+    lg.checkSeptentrio();
+    const uint8_t rtcm[300] = {0xD3, 0x00, 0x00};
+    CHECK(lg.pushRawData(rtcm, sizeof(rtcm), true));  // Held for the whole push, including the reads
+    CHECK(lg.pushRawData(rtcm, sizeof(rtcm), false));
+    CHECK(lg.locks > 10);
+    CHECK(lg.locks == lg.unlocks);
+    CHECK(lg.nested == 0 && lg.unbalanced == 0);
+    CHECK(!lockHeld);
+    CHECK(lockViolations == 0); // Every bus access happened while the lock was held
+    // A failed lock skips the bus access
+    lg.failLock = true;
+    int writes = (int)rx.commands.size();
+    CHECK(lg.sendCommand("getReceiverCapabilities", 50) == SEPT_REPLY_NONE);
+    CHECK(!lg.pushRawData(rtcm, 10));
+    CHECK(!lg.checkSeptentrio());
+    CHECK((int)rx.commands.size() == writes);
+    CHECK(lockViolations == 0);
+    lg.failLock = false;
+    lg.end();
+    CHECK(lg.deletes == 1);
+    lockCheckEnabled = false;
   }
 
   printf("%s (%d failures)\n", failures ? "FAILED" : "PASSED", failures);

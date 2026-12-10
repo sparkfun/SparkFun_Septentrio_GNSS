@@ -17,6 +17,7 @@ Hardware:
   Thing Plus C connected by USB. The mosaic COM1 connected to the Thing Plus UART (GNSS TX to GPIO16; GNSS RX to GPIO17)
   A GNSS antenna with a clear view of the sky - otherwise the examples run, but report "No PVT solution"
   DataloggingExample1 and 3: an SD card in the mosaic breakout. DataloggingExample2 and 4: a microSD card in the Thing Plus
+  CallbackExample4: a dual-antenna mosaic-G5 P6 with two antennas. Only tested when named with --examples
   NTRIPExample1: your WiFi and NTRIP caster credentials in test_secrets.h in the repo root (or use --secrets).
                  test_secrets.h is created from the committed template, test_secrets_template.h, if it does not exist. test_secrets.h is git-ignored and Docker-ignored: it is passed to the build with
                  docker build --secret, so it is not stored in the Docker image, and the example's secrets.h keeps its
@@ -108,6 +109,14 @@ EXAMPLES = {
                'no RTCM 1033 received: try useStaticMode = true (Static / base mode)'),
               (r'Receiver Firmware Version \(DF230\): \S', 1, 'DF230 (firmware version) is empty')],
         cadence=(r'^RTCM 1033:', 5.0)),
+    'CallbackExample4_DualAntenna': dict(
+        # Needs a dual-antenna mosaic-G5 P6: only tested when named with --examples. The first run may reset the
+        # receiver (setFrontendMode needs a reset), so allow time for that
+        hardware='a dual-antenna mosaic-G5 P6 with two antennas',
+        duration=60, require=[(r'^TOW: \d+ WNc: \d+ Mode: \d', 10)],
+        warn=[(r'Mode: [1-4] ', 1, 'no attitude solution: are both antennas connected, with a clear view of the sky?'),
+              (r'^Aux1 baseline: \d', 1, 'no Aux1 baseline (AuxAntPositions): is the Aux1 antenna connected?')],
+        cadence=(r'^TOW: ', 1.0)),
     'DataloggingExample1_NMEA_GGA_Internal': dict(
         duration=40, actions=[(32, 'x')],
         # "writing" is the DISK_ACTIVITY bit: set for one second each time data is written. (On the mosaic-G5,
@@ -116,8 +125,10 @@ EXAMPLES = {
         warn=[(r'^DSK1: mounted.*Used: \d', 1, 'the disk usage was not reported')],
         cadence=(r'^DSK1: ', 1.0)),
     'DataloggingExample2_NMEA_GGA_External': dict(
-        duration=40, actions=[(32, 'x')],
-        require=[(r'SD card initialized', 1), (r'^Bytes written to SD: \d+', 20), (r'Logging stopped\. \d+ bytes written', 1)],
+        # Allow time for the GNSS to provide valid UTC time before logging starts
+        duration=60, actions=[(50, 'x')],
+        require=[(r'SD card initialized', 1), (r'ESP32 clock set to UTC', 1), (r'^Bytes written to SD: \d+', 20),
+                 (r'Logging stopped\. \d+ bytes written', 1)],
         value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
         warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written before the key press')],
         cadence=(r'^Bytes written to SD: ', 1.0)),
@@ -127,19 +138,38 @@ EXAMPLES = {
         warn=[(r'^DSK1: mounted.*Used: \d', 1, 'the disk usage was not reported')],
         cadence=(r'^DSK1: ', 1.0)),
     'DataloggingExample4_PVTGeodetic_External': dict(
-        duration=40, actions=[(32, 'x')],
-        require=[(r'SD card initialized', 1), (r'^Bytes written to SD: \d+', 20), (r'Logging stopped\. \d+ bytes written', 1)],
+        # Allow time for the GNSS to provide valid UTC time before logging starts
+        duration=60, actions=[(50, 'x')],
+        require=[(r'SD card initialized', 1), (r'ESP32 clock set to UTC', 1), (r'^Bytes written to SD: \d+', 20),
+                 (r'Logging stopped\. \d+ bytes written', 1)],
         value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
         warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written before the key press')],
         cadence=(r'^Bytes written to SD: ', 1.0)),
     'DataloggingExample5_RTCM_for_PPP': dict(
         # The RTCM messages are output every 30 seconds: run long enough for two MSM4 bursts
         duration=75, actions=[(70, 'x')],
-        require=[(r'SD card initialized', 1), (r'Logging RTCM to the SD card', 1), (r'^Bytes written to SD: \d+', 50),
+        require=[(r'SD card initialized', 1), (r'ESP32 clock set to UTC', 1), (r'Logging RTCM to the SD card', 1), (r'^Bytes written to SD: \d+', 50),
                  (r'Logging stopped\. \d+ bytes written', 1)],
         value=(r'Logging stopped\. (\d+) bytes written', 'bytes written to the SD card'),
         warn=[(r'Bytes written to SD: [1-9]', 1, 'no complete 512-byte block was written: does the antenna see satellites?')],
         cadence=(r'^Bytes written to SD: ', 1.0)),
+    'SundriesExample1_PPS2_EVENT': dict(
+        # Needs a wire from PPS2 to EVENTA or EVENTB: only tested when named with --examples
+        hardware='a mosaic-G5 with PPS2 connected to EVENTA or EVENTB',
+        duration=30, require=[(r'Waiting for events', 1), (r'^TOW: \d+ WNc: \d+ Source: Event[AB] Polarity: Rising Edge', 10)],
+        warn=[(r'Event time: \d+\.\d{9} s', 10, 'no valid event time: is there a PVT solution?')],
+        cadence=(r'^TOW: ', 1.0)),
+    'SundriesExample2_IM19_IMU': dict(
+        # Needs a GNSS Flex Module (mosaic-G5 P3 with IM19), and NTRIP credentials: only tested when named with --examples
+        hardware='a GNSS Flex Module - mosaic-G5 P3 with IM19 - wired to Serial2 / UART2',
+        duration=180, actions=[(170, 'x')], needs_secrets=True,
+        require=[(r'IM19 configured', 1), (r'WiFi connected with IP', 1), (r'Connected to the NTRIP caster!', 1),
+                 (r'^UTC: \S* Lat: ', 50)],
+        warn_if=[(r'IM19 diagnostic: checksum error', 'IM19 $GPFMI checksum errors'),
+                 (r'^IM19: Error', 'the IM19 replied Error to a command')],
+        warn=[(r'IM19: OK', 10, 'the IM19 did not reply OK to the commands: check the TXD3 / RXD3 wiring'),
+              (r'SyncReady', 1, 'the IM19 is not synchronized with the PPS'),
+              (r'FInitOk', 1, 'the IM19 filter did not initialize: RTK Fixed is needed - then rock the pole')]),
     'NTRIPExample1_NTRIPClient': dict(
         duration=180, actions=[(170, 'x')], needs_secrets=True,
         require=[(r'WiFi connected with IP', 1), (r'Connected to the NTRIP caster!', 1), (r'Pushed \d+ RTCM bytes', 20),
@@ -472,7 +502,8 @@ def main():
 
     if a.list:
         for name, cfg in EXAMPLES.items():
-            log('%s: %ds%s' % (name, cfg['duration'], '  (needs NTRIP credentials: test_secrets.h)' if cfg.get('needs_secrets') else ''))
+            log('%s: %ds%s%s' % (name, cfg['duration'], '  (needs NTRIP credentials: test_secrets.h)' if cfg.get('needs_secrets') else '',
+                                 '  (needs %s: only tested when named with --examples)' % cfg['hardware'] if cfg.get('hardware') else ''))
             for p, n in cfg.get('require', []):
                 log('    require >= %d  /%s/' % (n, p))
             for p, n, h in cfg.get('warn', []):
@@ -480,7 +511,8 @@ def main():
         return 0
 
     platforms = PLATFORMS if a.platform == 'both' else [a.platform]
-    examples = a.examples or list(EXAMPLES)
+    # Examples which need special hardware are only tested when named with --examples
+    examples = a.examples or [e for e in EXAMPLES if not EXAMPLES[e].get('hardware')]
     for e in examples:
         if e not in EXAMPLES:
             sys.exit('Unknown example: %s. Use --list' % e)

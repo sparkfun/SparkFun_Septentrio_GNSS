@@ -52,6 +52,7 @@ Like the Arduino examples, each example calls `clearStreams()` straight after `b
 | CallbackExample1_NMEA_GGA | NMEA GGA, `setAutoNMEAcallbackPtr()` | `time`, `lat`, `NS`, `lon`, `EW`, `alt` (as `std::string`) |
 | CallbackExample2_PVTGeodetic | SBF PVTGeodetic (4007), `setAutoSBFcallbackPtr()` | `TOW`, `WNc`, `Mode`, `Error`, `Latitude`, `Longitude`, `Height`, `Undulation` |
 | CallbackExample3_RTCM3_1033 | RTCM3 1033, every 5 seconds, `setRTCMcallbackPtr()` | `DF003`, `DF030`, `DF033`, `DF230`, `DF232`, labelled with `getRtcmDataFieldDescription()` |
+| CallbackExample4_DualAntenna | AttEuler (5938) once per second, `setAutoSBFcallbackPtr()`. Dual-antenna attitude: `setFrontendMode, DualAnt`, `setAttitudeOffset, 0.0, 0.0`, `setGNSSAttitude, MultiAntenna, Fixed` | `TOW`, `WNc`, `Mode` (as text), `Info`, `Heading`, `Pitch`, `Roll`. Also AuxAntPositions (5942): the Aux1 baseline (East, North, Up and length). Needs a dual-antenna mosaic-G5 P6 and two antennas |
 
 ## Datalogging
 
@@ -62,6 +63,8 @@ Like the Arduino examples, each example calls `clearStreams()` straight after `b
 | DataloggingExample3_PVTGeodetic_Internal | SBF PVTGeodetic (4007), logged to the mosaic's own SD card (DSK1) | As the Arduino example. The file is `pvt_log.sbf` |
 | DataloggingExample4_PVTGeodetic_External | SBF PVTGeodetic (4007), logged to an SD card on the ESP32 | As DataloggingExample2. The file is `/sdcard/PVT_GEO.SBF` |
 | DataloggingExample5_RTCM_for_PPP | RTCM v3 for Precise Point Positioning (MSM4 and ephemerides, every 30 seconds by default), logged to an SD card on the ESP32 | As DataloggingExample2. The file is `/sdcard/PPP_RTCM.rtcm3` (long file names are enabled in `sdkconfig.defaults`). Convert it to RINEX (e.g. with RTKLIB convbin) for NRCan CSRS-PPP |
+| SundriesExample1_PPS2_EVENT | PPS2 at 1 Hz with a 100 ms pulse (`setPPS2Parameters`); ExtEvent (5924) OnChange, `setAutoSBFcallbackPtr()` | `TOW`, `WNc`, `Source`, `Polarity` and the event time `TOW/1000 + Offset - RxClkBias` (%.9f s). Needs a mosaic-G5 (P3 or P6), with PPS2 connected to EVENTA or EVENTB |
+| SundriesExample2_IM19_IMU | GNSS Flex Module - mosaic-G5 P3 with IM19: NTRIP corrections (as NTRIPExample1), NMEA GGA / RMC / GST at 200 ms on COM1, PPS1, IM19 AT configuration on UART2 (GPIO21 TX, GPIO22 RX - set in menuconfig) | The IM19 `$GPFMI` message: UTC, Lat, Lon, Hgt, Roll, Pitch, Yaw and the STATUS bit names, with diagnostics. Needs a Flex Module with IM19 and credentials in `main/secrets.h` |
 
 ## NTRIP
 

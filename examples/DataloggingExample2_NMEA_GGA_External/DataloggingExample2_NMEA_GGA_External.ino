@@ -15,7 +15,16 @@
  * must be called before begin(). The sketch extracts the data from the file buffer with extractFileBufferData() and
  * writes it to the SD card in blocks of 512 bytes. The file is called NMEA_GGA.txt.
  *
+ * Before logging starts, the sketch polls the ReceiverTime block (getReceiverTime) until the UTC date and time are valid
+ * and the receiver time is fully synchronized (SyncLevel bits 0-2 set). It then sets the ESP32 clock to UTC, so the log
+ * file gets the correct (UTC) creation and modification times. The log file is only created after the clock is set.
+ *
+ * The log file is flushed to the SD card once a minute (see flushInterval), so a reset or power loss loses at most the
+ * last minute of data - and the file size and modification time on the card stay up to date.
+ *
  * Press any key to stop logging. Any data left in the file buffer is written to the card, and the file is closed.
+ * Note: opening the serial monitor resets the ESP32. The sketch then starts again and overwrites the log file. So press a
+ * key in the same serial monitor session to stop logging, before removing the SD card.
  *
  * Feel like supporting open source hardware?
  * Buy a board from SparkFun!
@@ -57,6 +66,11 @@ const int serialTX = 17; // Connect to GNSS RX
 #include <SPI.h>
 #include <SD.h>
 
+#if defined(ARDUINO_ARCH_ESP32)
+#include <sys/time.h> // settimeofday
+#include <time.h>     // tzset
+#endif
+
 File myFile; // The log file
 
 const int sd_cs = 5; // The SD card chip select pin. Thing Plus C: GPIO5. Change this if required
@@ -67,6 +81,9 @@ uint8_t *myBuffer;           // Use myBuffer to hold the data while we write it 
 
 unsigned long lastPrint; // Record when the last Serial print took place
 unsigned long bytesWritten = 0; // Count the bytes written to the SD card
+
+const unsigned long flushInterval = 60000; // Flush the log file to the SD card once per minute (milliseconds)
+unsigned long lastFlush; // Record when the log file was last flushed
 
 const char *fileName = "/NMEA_GGA.txt"; // The name of the log file
 
@@ -109,14 +126,6 @@ void setup()
   }
   Serial.println("SD card initialized.");
 
-  myFile = SD.open(fileName, FILE_WRITE); // Create the log file. (On ESP32, an existing file is overwritten)
-  if (!myFile)
-  {
-    Serial.println("Failed to create the log file! Freezing...");
-    while (1)
-      ;
-  }
-
   myGNSS.setFileBufferSize(fileBufferSize); // setFileBufferSize must be called _before_ .begin
 
   //myGNSS.enableDebugging(Serial); // Uncomment this line to enable helpful debug messages on Serial
@@ -135,6 +144,44 @@ void setup()
   // Comment this line out if you have set up Streams on this connection which you want to keep.
   myGNSS.clearStreams();
 
+  // Poll the ReceiverTime block until the UTC date and time are valid, and the receiver time is fully synchronized.
+  // getReceiverTime() returns true when the block arrives - at the receiver's next PVT epoch: up to one second
+  Serial.println("Waiting for valid UTC time from the GNSS...");
+  while (true)
+  {
+    if ((myGNSS.getReceiverTime() == true) && myGNSS.getDateValid() && myGNSS.getTimeValid() &&
+        ((myGNSS.getSyncLevel() & 0x07) == 0x07)) // SyncLevel bits 0-2 (WNSET, TOWSET, FINETIME): full synchronization
+      break;
+    Serial.println("UTC time not yet valid. Retrying...");
+    delay(1000);
+  }
+
+  char dateTime[32];
+  snprintf(dateTime, sizeof(dateTime), "%04d-%02d-%02d %02d:%02d:%02d", myGNSS.getYear(), myGNSS.getMonth(), myGNSS.getDay(),
+           myGNSS.getHour(), myGNSS.getMinute(), myGNSS.getSecond());
+  Serial.print("GNSS UTC time: ");
+  Serial.println(dateTime);
+
+#if defined(ARDUINO_ARCH_ESP32)
+  // Set the ESP32 clock to UTC, so the log file gets the correct creation and modification times.
+  // The FAT file times are local time: setting TZ to UTC0 makes local time = UTC
+  setenv("TZ", "UTC0", 1);
+  tzset();
+  struct timeval now = {(time_t)myGNSS.getUnixEpoch(), 0}; // Seconds since 1970-01-01 00:00:00 UTC
+  settimeofday(&now, nullptr);
+  Serial.println("ESP32 clock set to UTC");
+#else
+  Serial.println("Note: the clock is only set on ESP32. The log file times may not be valid");
+#endif
+
+  myFile = SD.open(fileName, FILE_WRITE); // Create the log file. (On ESP32, an existing file is overwritten)
+  if (!myFile)
+  {
+    Serial.println("Failed to create the log file! Freezing...");
+    while (1)
+      ;
+  }
+
   // Add GGA to an NMEA Stream on our connection, at an interval of one second.
   // Copy each GGA sentence into the file buffer
   if (myGNSS.logNMEA("GGA", SEPT_INTERVAL_SEC1) == false)
@@ -151,6 +198,7 @@ void setup()
   Serial.println("). Press any key to stop logging.");
 
   lastPrint = millis(); // Initialize lastPrint
+  lastFlush = millis(); // Initialize lastFlush
 }
 
 void loop()
@@ -165,6 +213,13 @@ void loop()
     bytesWritten += sdWriteSize;
 
     myGNSS.checkSeptentrio(); // Check for the arrival of new data and process it.
+  }
+
+  if ((millis() - lastFlush) >= flushInterval) // Flush the log file once per minute
+  {
+    myFile.flush(); // Write any cached data to the card, and update the file size and modification time
+    Serial.println("Log file flushed to the SD card");
+    lastFlush = millis(); // Update lastFlush
   }
 
   if ((millis() - lastPrint) > 1000) // Print the progress once per second

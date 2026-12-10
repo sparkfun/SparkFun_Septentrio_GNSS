@@ -5,9 +5,9 @@ Septentrio Binary Format (SBF), NMEA 0183 and RTCM v3, over a UART (Serial) conn
 
 <table class="table table-hover table-striped table-bordered">
   <tr align="center">
-   <td><a href="https://www.sparkfun.com/sparkfun-allband-gnss-rtk-breakout-mosaic-g5-p3.html"><img src="img/29208-mosaic-G5-P3.jpg"></a></td>
-   <td><a href="https://www.sparkfun.com/sparkfun-triband-gnss-rtk-breakout-mosaic-x5.html"><img src="img/23088-mosaic-X5.jpg"></a></td>
-   <td><a href="https://www.sparkfun.com/sparkfun-timing-gnss-breakout-mosaic-t.html"><img src="img/28731-mosaic-T.png"></a></td>
+   <td><a href="https://www.sparkfun.com/sparkfun-allband-gnss-rtk-breakout-mosaic-g5-p3.html"><img src="https://raw.githubusercontent.com/sparkfun/SparkFun_Septentrio_GNSS/main/img/29208-mosaic-G5-P3.jpg"></a></td>
+   <td><a href="https://www.sparkfun.com/sparkfun-triband-gnss-rtk-breakout-mosaic-x5.html"><img src="https://raw.githubusercontent.com/sparkfun/SparkFun_Septentrio_GNSS/main/img/23088-mosaic-X5.jpg"></a></td>
+   <td><a href="https://www.sparkfun.com/sparkfun-timing-gnss-breakout-mosaic-t.html"><img src="https://raw.githubusercontent.com/sparkfun/SparkFun_Septentrio_GNSS/main/img/28731-mosaic-T.png"></a></td>
   </tr>
   <tr align="center">
     <td><a href="https://www.sparkfun.com/sparkfun-allband-gnss-rtk-breakout-mosaic-g5-p3.html">SparkFun Allband GNSS RTK Breakout - mosaic-G5 P3 (GPS-29208)</a></td>

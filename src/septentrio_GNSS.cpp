@@ -138,6 +138,7 @@ namespace SparkFun_Septentrio_GNSS
       delete[] _rtcmBuffer;
       _rtcmBuffer = nullptr;
     }
+    deleteLock();
   }
 
   //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -145,6 +146,12 @@ namespace SparkFun_Septentrio_GNSS
 
   bool DevSeptentrioGNSS::init(uint16_t maxWait, bool assumeSuccess)
   {
+    if (!createLock())
+    {
+      debugPrintln("init: createLock failed!", true); // Important
+      return false;
+    }
+
     _signsOfLife = false;
     _currentSentence = SFE_SEPTENTRIO_SENTENCE_TYPE_NONE;
     _atLineStart = true;
@@ -154,7 +161,7 @@ namespace SparkFun_Septentrio_GNSS
     if (_sbfBuffer == nullptr)
       _sbfBuffer = new uint8_t[_sbfBufferSize];
     if (_nmeaWorking == nullptr)
-      _nmeaWorking = new uint8_t[(uint8_t)_maxNMEAByteCount + 1];
+      _nmeaWorking = new uint8_t[_maxNMEAByteCount + 1];
     if (_rtcmWorking == nullptr)
       _rtcmWorking = new uint8_t[SFE_SEPTENTRIO_GNSS_MAX_RTCM_FRAME];
     if (_replyBuffer == nullptr)
@@ -232,20 +239,22 @@ namespace SparkFun_Septentrio_GNSS
     return (_sfeBus != nullptr) ? _sfeBus->readBytes(data, length) : 0;
   }
 
-  void DevSeptentrioGNSS::setMaxNMEAByteCount(int8_t newMax)
+  void DevSeptentrioGNSS::setMaxNMEAByteCount(int16_t newMax)
   {
     if (newMax < 16)
       newMax = 16;
+    if (newMax > 1024)
+      newMax = 1024;
     if (_nmeaWorking != nullptr)
     {
       delete[] _nmeaWorking;
-      _nmeaWorking = new uint8_t[(uint8_t)newMax + 1];
+      _nmeaWorking = new uint8_t[newMax + 1];
     }
     _maxNMEAByteCount = newMax;
     _currentSentence = SFE_SEPTENTRIO_SENTENCE_TYPE_NONE;
   }
 
-  int8_t DevSeptentrioGNSS::getMaxNMEAByteCount(void)
+  int16_t DevSeptentrioGNSS::getMaxNMEAByteCount(void)
   {
     return _maxNMEAByteCount;
   }
@@ -341,10 +350,21 @@ namespace SparkFun_Septentrio_GNSS
 
   bool DevSeptentrioGNSS::checkSeptentrio(void)
   {
+    return checkSeptentrioInternal(true);
+  }
+
+  // Read and process the available data. takeLock: lock() / unlock() around each bus access. pushRawData calls this
+  // with takeLock false, because it already holds the lock. The lock is released before the data is processed.
+  bool DevSeptentrioGNSS::checkSeptentrioInternal(bool takeLock)
+  {
     if ((_sfeBus == nullptr) || (_sbfBuffer == nullptr))
       return false;
 
+    if (takeLock && !lock())
+      return false;
     uint16_t avail = available();
+    if (takeLock)
+      unlock();
     if (avail == 0)
       return false;
 
@@ -352,7 +372,11 @@ namespace SparkFun_Septentrio_GNSS
     while (avail > 0)
     {
       uint16_t toRead = (avail > sizeof(chunk)) ? (uint16_t)sizeof(chunk) : avail;
+      if (takeLock && !lock())
+        break;
       uint16_t got = readBytes(chunk, toRead);
+      if (takeLock)
+        unlock();
       if (got == 0)
         break;
       for (uint16_t i = 0; i < got; i++)
@@ -609,7 +633,7 @@ namespace SparkFun_Septentrio_GNSS
         _storedNMEAID[0] = 0; // Proprietary sentences ($PSSN,HRP) are only logged with the 'all' mask, and passed to processNMEA
 
       _nmeaWorkingLength = 6;
-      memset(_nmeaWorking, 0, (uint8_t)_maxNMEAByteCount + 1);
+      memset(_nmeaWorking, 0, _maxNMEAByteCount + 1);
       memcpy(_nmeaWorking, _nmeaAddressField, 6);
 
       if (processThisNMEA(_storedNMEAID))
@@ -625,7 +649,7 @@ namespace SparkFun_Septentrio_GNSS
 
     if ((_nmeaByteCounter > 5) || (_nmeaByteCounter < 0))
     {
-      if (_nmeaWorkingLength < (uint8_t)_maxNMEAByteCount)
+      if (_nmeaWorkingLength < _maxNMEAByteCount)
         _nmeaWorking[_nmeaWorkingLength++] = incoming;
       if (processThisNMEA(_storedNMEAID))
       {
@@ -655,7 +679,7 @@ namespace SparkFun_Septentrio_GNSS
 
       // Check the checksum: the exclusive-OR of all characters between the $ and the *
       uint8_t checksum = 0;
-      uint8_t i = 1;
+      uint16_t i = 1;
       while ((i < _nmeaWorkingLength) && (_nmeaWorking[i] != '*'))
         checksum ^= _nmeaWorking[i++];
       if ((i + 2) >= _nmeaWorkingLength)
@@ -668,7 +692,7 @@ namespace SparkFun_Septentrio_GNSS
       }
 
       _signsOfLife = true;
-      uint8_t sentenceLength = (uint8_t)(i + 3); // Up to and including the checksum. Excluding CR LF
+      uint16_t sentenceLength = i + 3; // Up to and including the checksum. Excluding CR LF
 
       // Store it, if it has storage
       nmeaMessage *msg = _nmeaProprietary ? nullptr : nmeaMessages.find(_storedNMEAID);
@@ -899,9 +923,16 @@ namespace SparkFun_Septentrio_GNSS
     debugPrint("sendCommand: ");
     debugPrintln(command);
 
+    // Lock the bus while the command is written, so the command and its CR LF cannot be split by another task
+    if (!lock())
+    {
+      debugPrintln("sendCommand: lock failed!", true); // Important
+      return SEPT_REPLY_NONE;
+    }
     writeBytes((const uint8_t *)command, (uint16_t)strlen(command));
     const uint8_t crlf[2] = {'\r', '\n'};
     writeBytes(crlf, 2);
+    unlock();
 
     if (maxWait == 0)
       return SEPT_REPLY_NONE;
@@ -926,7 +957,11 @@ namespace SparkFun_Septentrio_GNSS
   {
     if ((dataBytes == nullptr) || (numDataBytes == 0))
       return false;
+    // Hold the lock for the whole push, so the data (e.g. an RTCM frame) cannot be split by another task's command
+    if (!lock())
+      return false;
     size_t pushed = 0;
+    bool success = true;
     while (pushed < numDataBytes)
     {
       size_t chunk = numDataBytes - pushed;
@@ -934,12 +969,16 @@ namespace SparkFun_Septentrio_GNSS
         chunk = 64;
       uint16_t written = writeBytes(&dataBytes[pushed], (uint16_t)chunk);
       if (written == 0)
-        return false;
+      {
+        success = false;
+        break;
+      }
       pushed += written;
       if (callProcessBuffer)
-        checkSeptentrio(); // Keep the RX buffer from overflowing during a large push
+        checkSeptentrioInternal(false); // Keep the RX buffer from overflowing during a large push. We hold the lock already
     }
-    return true;
+    unlock();
+    return success;
   }
 
   //////////////////////////////////////////////////////////////////////////////////////////////////

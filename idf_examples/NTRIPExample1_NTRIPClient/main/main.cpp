@@ -492,6 +492,15 @@ extern "C" void app_main(void)
     // Make sure the receiver is in Rover mode, and can use RTK corrections. (This is the receiver default)
     myGNSS.setPVTMode("Rover", "all");
 
+    // Use the GP1 and GP2 LEDs as status indicators. GP1 (PVTLED) lights when a position (PVT) is available.
+    // GP2 (RTKLED) is off when not in RTK mode, blinks in RTK Float and is solid in RTK Fixed.
+    // "p" means the LED lights when the pin is high.
+    // Note: setGPIO1Mode and setGPIO2Mode are mosaic-G5 commands. The mosaic-X5 does not support them: its GPLED and
+    // GPLED2 pins can be set with setLEDMode instead - e.g. "setLEDMode, PVTLED, RTKLED".
+    if ((myGNSS.sendCommand("setGPIO1Mode, GPO, pPVTLED") != SEPT_REPLY_ACK) ||
+        (myGNSS.sendCommand("setGPIO2Mode, GPO, pRTKLED") != SEPT_REPLY_ACK))
+        printf("Could not set the GP1 / GP2 LED modes. (These commands are only supported by the mosaic-G5)\r\n");
+
     // Add GGA to an NMEA Stream on our connection, every 10 seconds. Call pushGGA() each time one arrives
     bool success = myGNSS.setAutoNMEAcallbackPtr("GGA", SEPT_INTERVAL_SEC10, &pushGGA);
 
