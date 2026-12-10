@@ -161,7 +161,7 @@ namespace SparkFun_Septentrio_GNSS
     if (_sbfBuffer == nullptr)
       _sbfBuffer = new uint8_t[_sbfBufferSize];
     if (_nmeaWorking == nullptr)
-      _nmeaWorking = new uint8_t[(uint8_t)_maxNMEAByteCount + 1];
+      _nmeaWorking = new uint8_t[_maxNMEAByteCount + 1];
     if (_rtcmWorking == nullptr)
       _rtcmWorking = new uint8_t[SFE_SEPTENTRIO_GNSS_MAX_RTCM_FRAME];
     if (_replyBuffer == nullptr)
@@ -239,20 +239,22 @@ namespace SparkFun_Septentrio_GNSS
     return (_sfeBus != nullptr) ? _sfeBus->readBytes(data, length) : 0;
   }
 
-  void DevSeptentrioGNSS::setMaxNMEAByteCount(int8_t newMax)
+  void DevSeptentrioGNSS::setMaxNMEAByteCount(int16_t newMax)
   {
     if (newMax < 16)
       newMax = 16;
+    if (newMax > 1024)
+      newMax = 1024;
     if (_nmeaWorking != nullptr)
     {
       delete[] _nmeaWorking;
-      _nmeaWorking = new uint8_t[(uint8_t)newMax + 1];
+      _nmeaWorking = new uint8_t[newMax + 1];
     }
     _maxNMEAByteCount = newMax;
     _currentSentence = SFE_SEPTENTRIO_SENTENCE_TYPE_NONE;
   }
 
-  int8_t DevSeptentrioGNSS::getMaxNMEAByteCount(void)
+  int16_t DevSeptentrioGNSS::getMaxNMEAByteCount(void)
   {
     return _maxNMEAByteCount;
   }
@@ -631,7 +633,7 @@ namespace SparkFun_Septentrio_GNSS
         _storedNMEAID[0] = 0; // Proprietary sentences ($PSSN,HRP) are only logged with the 'all' mask, and passed to processNMEA
 
       _nmeaWorkingLength = 6;
-      memset(_nmeaWorking, 0, (uint8_t)_maxNMEAByteCount + 1);
+      memset(_nmeaWorking, 0, _maxNMEAByteCount + 1);
       memcpy(_nmeaWorking, _nmeaAddressField, 6);
 
       if (processThisNMEA(_storedNMEAID))
@@ -647,7 +649,7 @@ namespace SparkFun_Septentrio_GNSS
 
     if ((_nmeaByteCounter > 5) || (_nmeaByteCounter < 0))
     {
-      if (_nmeaWorkingLength < (uint8_t)_maxNMEAByteCount)
+      if (_nmeaWorkingLength < _maxNMEAByteCount)
         _nmeaWorking[_nmeaWorkingLength++] = incoming;
       if (processThisNMEA(_storedNMEAID))
       {
@@ -677,7 +679,7 @@ namespace SparkFun_Septentrio_GNSS
 
       // Check the checksum: the exclusive-OR of all characters between the $ and the *
       uint8_t checksum = 0;
-      uint8_t i = 1;
+      uint16_t i = 1;
       while ((i < _nmeaWorkingLength) && (_nmeaWorking[i] != '*'))
         checksum ^= _nmeaWorking[i++];
       if ((i + 2) >= _nmeaWorkingLength)
@@ -690,7 +692,7 @@ namespace SparkFun_Septentrio_GNSS
       }
 
       _signsOfLife = true;
-      uint8_t sentenceLength = (uint8_t)(i + 3); // Up to and including the checksum. Excluding CR LF
+      uint16_t sentenceLength = i + 3; // Up to and including the checksum. Excluding CR LF
 
       // Store it, if it has storage
       nmeaMessage *msg = _nmeaProprietary ? nullptr : nmeaMessages.find(_storedNMEAID);

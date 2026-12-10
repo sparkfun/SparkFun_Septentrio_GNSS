@@ -288,21 +288,28 @@ public:
      *
      * @param msgId The NMEA message identifier to look up.
      * @param payload Pointer to the newly-received sentence bytes.
-     * @param len Number of bytes received (clamped to the message's _messageLength before
-     * being copied/stored).
+     * @param len Number of bytes received. Each copy is null-terminated, so len must be less than
+     * the message's _messageLength. A longer sentence is discarded, not truncated.
      * @return SFE_SEPTENTRIO_STATUS_SUCCESS on success, SFE_SEPTENTRIO_STATUS_INVALID_ARG if no message
-     * is registered under msgId, or SFE_SEPTENTRIO_STATUS_MEM_ERR if storage could not be allocated.
+     * is registered under msgId, SFE_SEPTENTRIO_STATUS_OUT_OF_RANGE if the sentence is too long to
+     * store, or SFE_SEPTENTRIO_STATUS_MEM_ERR if storage could not be allocated.
      */
     sfe_septentrio_status_e storePayload(const char *msgId, const uint8_t *payload, uint16_t len)
     {
         nmeaMessage *msg = find(msgId);
         if (msg == nullptr)
             return SFE_SEPTENTRIO_STATUS_INVALID_ARG;
+        if (len >= msg->_messageLength) // Leave room for the null terminator
+        {
+            debugPrint("NMEA storePayload: msgId ", true); // Important
+            debugPrint(msgId, true);
+            debugPrintln(" sentence too long. Message discarded.", true);
+            return SFE_SEPTENTRIO_STATUS_OUT_OF_RANGE;
+        }
         if (!msg->initStorage())
             return SFE_SEPTENTRIO_STATUS_MEM_ERR;
-        if (len > msg->_messageLength)
-            len = msg->_messageLength;
         memcpy(msg->_storage, payload, len);
+        msg->_storage[len] = 0; // extractFieldFrom assumes the sentence is null-terminated
         msg->_moduleQueried = true;
 
         if (msg->_callbackPtr != nullptr)
@@ -312,12 +319,14 @@ public:
                 if (msg->_numCallbackCopies <= 1)
                 {
                     memcpy(msg->_callbackStorage, payload, len);
+                    msg->_callbackStorage[len] = 0;
                     msg->_callbackCount = 1; // head/tail stay at 0 - a degenerate 1-slot ring
                 }
                 else if (msg->_callbackCount < msg->_numCallbackCopies) // Ring has a free slot
                 {
                     uint8_t *slot = msg->_callbackStorage + ((uint32_t)msg->_callbackHead * msg->_messageLength);
                     memcpy(slot, payload, len);
+                    slot[len] = 0;
                     msg->_callbackHead = (uint8_t)((msg->_callbackHead + 1) % msg->_numCallbackCopies);
                     msg->_callbackCount++;
                 }

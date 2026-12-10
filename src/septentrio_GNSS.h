@@ -169,9 +169,9 @@ namespace SparkFun_Septentrio_GNSS
     /** @brief Override this to receive each RTCM byte (e.g. to forward corrections to an NTRIP caster). */
     virtual void processRTCM(uint8_t incoming);
 
-    /** @brief Set the maximum NMEA sentence length the library will process. */
-    void setMaxNMEAByteCount(int8_t newMax);
-    int8_t getMaxNMEAByteCount(void);
+    /** @brief Set the maximum NMEA sentence length the library will process: 16 to 1024 bytes. Default: 128 (SFE_SEPTENTRIO_GNSS_MAX_NMEA_BYTE_COUNT). */
+    void setMaxNMEAByteCount(int16_t newMax);
+    int16_t getMaxNMEAByteCount(void);
 
     /** @brief Set the size of the buffer used to receive and CRC-check SBF blocks. Must be called before begin(). */
     void setSBFBufferSize(uint16_t bufferSize);
@@ -693,12 +693,12 @@ namespace SparkFun_Septentrio_GNSS
     uint16_t _pollBlock = 0xFFFF;  // The block number currently being polled
 
     // NMEA
-    int8_t _nmeaByteCounter = 0;
-    int8_t _maxNMEAByteCount = SFE_SEPTENTRIO_GNSS_MAX_NMEA_BYTE_COUNT;
+    int16_t _nmeaByteCounter = 0;
+    int16_t _maxNMEAByteCount = SFE_SEPTENTRIO_GNSS_MAX_NMEA_BYTE_COUNT;
     char _nmeaAddressField[6];
     char _storedNMEAID[4];
     uint8_t *_nmeaWorking = nullptr; // Working copy of the sentence being received
-    uint8_t _nmeaWorkingLength = 0;
+    uint16_t _nmeaWorkingLength = 0;
     bool _nmeaProprietary = false;
     void processNMEAbyte(uint8_t incoming);
     bool logThisNMEA(const char *msgId);
