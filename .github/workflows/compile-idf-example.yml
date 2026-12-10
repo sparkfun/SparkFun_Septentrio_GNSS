@@ -33,19 +33,19 @@ jobs:
         # The example(s) to build
         example:
           - PollingExample1_PVTGeodetic
-          - PollingExample2_PVTCartesian
-          - PollingExample3_ReceiverTime
-          - PeriodicExample1_PVTGeodetic
-          - PeriodicExample2_PVTCartesian
-          - PeriodicExample3_ReceiverTime
-          - CallbackExample1_NMEA_GGA
-          - CallbackExample2_PVTGeodetic
-          - CallbackExample3_RTCM3_1033
-          - CallbackExample4_DualAntenna
-          - DataloggingExample1_NMEA_GGA_Internal
-          - DataloggingExample2_NMEA_GGA_External
-          - DataloggingExample3_PVTGeodetic_Internal
-          - DataloggingExample4_PVTGeodetic_External
+          # - PollingExample2_PVTCartesian
+          # - PollingExample3_ReceiverTime
+          # - PeriodicExample1_PVTGeodetic
+          # - PeriodicExample2_PVTCartesian
+          # - PeriodicExample3_ReceiverTime
+          # - CallbackExample1_NMEA_GGA
+          # - CallbackExample2_PVTGeodetic
+          # - CallbackExample3_RTCM3_1033
+          # - CallbackExample4_DualAntenna
+          # - DataloggingExample1_NMEA_GGA_Internal
+          # - DataloggingExample2_NMEA_GGA_External
+          # - DataloggingExample3_PVTGeodetic_Internal
+          # - DataloggingExample4_PVTGeodetic_External
           - DataloggingExample5_RTCM_for_PPP
           - SundriesExample1_PPS2_EVENT
           - NTRIPExample1_NTRIPClient

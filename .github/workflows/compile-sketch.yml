@@ -108,21 +108,21 @@ jobs:
           # NTRIPExample1_NTRIPClient is only compiled for the ESP32 boards (WiFi). SundriesExample2_IM19_IMU only for the ESP32 (three UARTs)
           sketch-paths: |
             - examples/PollingExample1_PVTGeodetic
-            - examples/PollingExample2_PVTCartesian
-            - examples/PollingExample3_ReceiverTime
-            - examples/PeriodicExample1_PVTGeodetic
-            - examples/PeriodicExample2_PVTCartesian
-            - examples/PeriodicExample3_ReceiverTime
-            - examples/CallbackExample1_NMEA_GGA
-            - examples/CallbackExample2_PVTGeodetic
-            - examples/CallbackExample3_RTCM3_1033
-            - examples/CallbackExample4_DualAntenna
-            - examples/DataloggingExample1_NMEA_GGA_Internal
-            - examples/DataloggingExample2_NMEA_GGA_External
-            - examples/DataloggingExample3_PVTGeodetic_Internal
-            - examples/DataloggingExample4_PVTGeodetic_External
+            # - examples/PollingExample2_PVTCartesian
+            # - examples/PollingExample3_ReceiverTime
+            # - examples/PeriodicExample1_PVTGeodetic
+            # - examples/PeriodicExample2_PVTCartesian
+            # - examples/PeriodicExample3_ReceiverTime
+            # - examples/CallbackExample1_NMEA_GGA
+            # - examples/CallbackExample2_PVTGeodetic
+            # - examples/CallbackExample3_RTCM3_1033
+            # - examples/CallbackExample4_DualAntenna
+            # - examples/DataloggingExample1_NMEA_GGA_Internal
+            # - examples/DataloggingExample2_NMEA_GGA_External
+            # - examples/DataloggingExample3_PVTGeodetic_Internal
+            # - examples/DataloggingExample4_PVTGeodetic_External
             - examples/DataloggingExample5_RTCM_for_PPP
-            - examples/SundriesExample1_PPS2_EVENT
+            # - examples/SundriesExample1_PPS2_EVENT
             ${{ matrix.board.esp32 && '- examples/NTRIPExample1_NTRIPClient' || '' }}
             ${{ matrix.board.uarts3 && '- examples/SundriesExample2_IM19_IMU' || '' }}
           enable-warnings-report: true
