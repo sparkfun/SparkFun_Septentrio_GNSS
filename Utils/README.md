@@ -84,3 +84,21 @@ Unicore ASCII (`#`) messages can have an 8-digit CRC-32 (e.g. `#VERSIONA`) or a 
 Unicore UM980 includes the `#` or `$` in some 2-digit checksums - e.g. its `#MODE` messages and `$command,...,response: OK` replies -
 so these are accepted with or without the start character, and counted in the report. Unicore abbreviated ASCII has no CRC, so it
 cannot be checked.
+
+## SBF ExtEvent plotter: `SBF_ExtEvent_Plotter.py`
+
+Extracts every valid (CRC-checked) ExtEvent block (5924) from an SBF log, and plots the event timing as a scatter plot, saved as a
+PDF: the event count on the Y axis, the event TOW (s) on the X axis. EventA and EventB have separate counts, each starting at zero.
+Use it to check that each event occurs at a later TOW than the previous one (the points form a rising line), and to find any
+events with a Do-Not-Use TOW or WNc.
+
+```
+python SBF_ExtEvent_Plotter.py events.sbf                   # Saves events_ExtEvent.pdf
+python SBF_ExtEvent_Plotter.py events.sbf -o plot.pdf
+```
+
+Out-of-order events (not later than the previous event from the same source, compared by WNc and TOW, so the end-of-week TOW
+roll-over is not reported) are plotted as orange diamonds. Do-Not-Use events cannot be placed on the TOW axis, so they are plotted
+as red crosses at the TOW of the previous event from the same source. Both are also listed on the console, with the
+full-resolution event times (TOW / 1000 + Offset - RxClkBias) of the out-of-order events. Needs matplotlib
+(`pip install matplotlib`).
